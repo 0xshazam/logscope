@@ -17,7 +17,8 @@ import java.time.LocalDateTime;
 @Table(name = "log_entries", indexes = {
         @Index(name = "idx_log_entries_timestamp", columnList = "log_timestamp DESC"),
         @Index(name = "idx_log_entries_level", columnList = "log_level"),
-        @Index(name = "idx_log_entries_file_level", columnList = "log_file_id,log_level")
+        @Index(name = "idx_log_entries_file_level", columnList = "log_file_id,log_level"),
+        @Index(name = "idx_log_entries_source", columnList = "source")
 })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class LogEntry {

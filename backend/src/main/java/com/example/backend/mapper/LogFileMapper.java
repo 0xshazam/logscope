@@ -1,0 +1,19 @@
+package com.example.backend.mapper;
+
+import com.example.backend.dto.LogFileDto;
+import com.example.backend.entity.LogFile;
+
+public class LogFileMapper {
+    public static LogFileDto toLogFileDto (LogFile logFile){
+        return new LogFileDto(logFile.getLogFileId(),logFile.getFileName(),
+                logFile.getUploadTime(),logFile.getLogEntries().size()
+        );
+    }
+
+    public static LogFile toLogFile (LogFileDto logFileDto){
+        LogFile logFile = new LogFile();
+        logFile.setLogFileId(logFileDto.getLogFileId());
+        logFile.setFileName(logFileDto.getFileName());
+        return logFile;
+    }
+}
