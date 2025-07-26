@@ -53,7 +53,11 @@ jobs:
 
       - name: Install Frontend Dependencies
         working-directory: frontend
-        run: npm install
+        run: npm ci
+
+      - name: Make vite CLI executable
+        working-directory: frontend
+        run: chmod +x node_modules/.bin/vite
 
       - name: Run Frontend Build
         working-directory: frontend
