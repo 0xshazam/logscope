@@ -15,5 +15,4 @@ public class LogFileDto {
     private Long logFileId;
     private String fileName;
     private LocalDateTime uploadTime;
-    private int entryCount;
 }

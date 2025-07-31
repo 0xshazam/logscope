@@ -12,14 +12,13 @@ import java.util.List;
 @Component
 public class JwtUtils {
     private final Key secretKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
-    private final long jwtExpirationMs = 3600_000; // 1h
 
     public String generateToken(String username, List<String> roles) {
         return Jwts.builder()
                 .setSubject(username)
                 .claim("roles", roles)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() * 60 * 24)) //will rest for a 24 hour till expiring
                 .signWith(secretKey)
                 .compact();
     }

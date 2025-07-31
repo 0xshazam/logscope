@@ -6,7 +6,7 @@ import com.example.backend.entity.LogFile;
 public class LogFileMapper {
     public static LogFileDto toLogFileDto (LogFile logFile){
         return new LogFileDto(logFile.getLogFileId(),logFile.getFileName(),
-                logFile.getUploadTime(),logFile.getLogEntries().size()
+                logFile.getUploadTime()
         );
     }
 
