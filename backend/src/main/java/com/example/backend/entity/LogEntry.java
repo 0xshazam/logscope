@@ -37,11 +37,10 @@ public class LogEntry {
     @Column(name = "log_level")
     private String logLevel;
 
-    @CreationTimestamp
-    @Column(name = "log_timestamp", nullable = false)
+    @Column(name = "log_timestamp")
     private LocalDateTime logTime;
 
-    @Column(name = "raw_log", columnDefinition = "TEXT")
+    @Column(name = "raw_log", nullable = false, columnDefinition = "TEXT")
     private String rawLog;
 
     @JdbcTypeCode(SqlTypes.JSON)

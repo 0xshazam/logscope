@@ -1,4 +1,15 @@
 package com.example.backend.service;
 
+import com.example.backend.dto.LogEntryDto;
+import com.example.backend.dto.LogStatsDto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
 public interface LogEntryService {
+    //parsing process, looping on the non parsed data
+    //getting logTime, structure the data and saving it to the db
+    void parseRawEntries();
+    List<LogEntryDto> findEntries(Long logFileId, String logLevel, LocalDateTime from, LocalDateTime to);
+    LogStatsDto getStats(Long logFileId);
 }
