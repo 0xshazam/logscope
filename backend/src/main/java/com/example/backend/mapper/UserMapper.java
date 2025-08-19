@@ -7,12 +7,13 @@ import com.example.backend.entity.User;
 
 public class UserMapper {
     public static UserDto toUserDto(User user){
-        return new UserDto(user.getUserId(), user.getUsername(), user.getRole().getRoleId());
+        return new UserDto(user.getUserId(), user.getEmail(), user.getRole().getRoleId());
     }
 
     public static User toUser(UserRegisterDto userRegisterDto, Role role, String hashedPassword){
         User user = new User();
         user.setUsername(userRegisterDto.getUsername());
+        user.setEmail(userRegisterDto.getEmail());
         user.setPasswordHash(hashedPassword);
         user.setRole(role);
         return user;

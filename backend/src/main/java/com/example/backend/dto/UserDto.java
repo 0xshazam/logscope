@@ -11,6 +11,6 @@ import lombok.Setter;
 @AllArgsConstructor
 public class UserDto {
     private Long userId;
-    private String username;
+    private String email;
     private Long roleId;
 }

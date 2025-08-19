@@ -1,10 +1,12 @@
 // /auth/register & /auth/login endpoints
 package com.example.backend.controller;
 
+import com.example.backend.dto.AuthResponse;
 import com.example.backend.dto.UserDto;
 import com.example.backend.dto.UserLoginDto;
 import com.example.backend.dto.UserRegisterDto;
 import com.example.backend.security.JwtUtils;
+import com.example.backend.security.UserDetailsImpl;
 import com.example.backend.service.impl.UserServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,15 +14,13 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.List;
+
 
 @RestController
 @RequestMapping("/auth")
@@ -37,22 +37,23 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String,String>> login(@RequestBody UserLoginDto dto) {
-        // 1) Authenticate credentials
+    public ResponseEntity<AuthResponse> login(@RequestBody UserLoginDto dto) {
         Authentication auth = authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(dto.getUsername(), dto.getPassword())
-        );
-        SecurityContextHolder.getContext().setAuthentication(auth);
-
-        // 2) Generate JWT
-        String token = jwtUtils.generateToken(
-                auth.getName(),
-                auth.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .collect(Collectors.toList())
+                new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword())
         );
 
-        // 3) Return {"token":"..."}
-        return ResponseEntity.ok(Collections.singletonMap("token", token));
+        UserDetailsImpl userDetails = (UserDetailsImpl) auth.getPrincipal();
+
+        List<String> roles = userDetails.getAuthorities()
+                .stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
+        String token = jwtUtils.generateToken(userDetails.getId(), userDetails.getUsername(), userDetails.getDisplayName(), roles);
+
+        AuthResponse response = new AuthResponse();
+        response.setToken(token);
+
+        return ResponseEntity.ok(response);
     }
 }

@@ -25,9 +25,10 @@ public class DataInitializer implements CommandLineRunner {
         if (roleRepo.findByName("ROLE_ADMIN").isEmpty()) {
             roleRepo.save(new Role(null, "ROLE_ADMIN"));
         }
-        if (userRepository.findByUsername("admin").isEmpty()){
+        if (userRepository.findByEmail("admin@gmail.com").isEmpty()){
             User admin = new User();
             admin.setUsername("admin");
+            admin.setEmail("admin@gmail.com");
             admin.setPasswordHash(passwordEncoder.encode("1234"));
             admin.setRole(roleRepo.findByName("ROLE_ADMIN").get());
             userRepository.save(admin);
