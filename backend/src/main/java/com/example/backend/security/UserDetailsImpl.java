@@ -12,13 +12,15 @@ import java.util.Collections;
 public class UserDetailsImpl implements UserDetails {
 
     private final Long id;
-    private final String username;
+    private final String email;
+    private final String displayName;
     private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
 
-    public UserDetailsImpl(Long id, String username, String password, Collection<? extends GrantedAuthority> authorities) {
+    public UserDetailsImpl(Long id, String email, String displayName, String password, Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
-        this.username = username;
+        this.email = email;
+        this.displayName = displayName;
         this.password = password;
         this.authorities = authorities;
     }
@@ -33,6 +35,7 @@ public class UserDetailsImpl implements UserDetails {
 
         return new UserDetailsImpl(
                 user.getUserId(),
+                user.getEmail(),
                 user.getUsername(),
                 user.getPasswordHash(),         // matches your field name
                 Collections.singletonList(authority)
@@ -42,6 +45,10 @@ public class UserDetailsImpl implements UserDetails {
 
     public Long getId() {
         return id;
+    }
+
+    public String getDisplayName() {
+        return displayName;
     }
 
     @Override
@@ -56,7 +63,7 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public String getUsername() {
-        return username;
+        return email;
     }
 
     // You can customize these if you add flags to your User entity

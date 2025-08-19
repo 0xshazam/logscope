@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User,Long> {
-    //fetching the user by the username
-    Optional<User> findByUsername(String username);
+    //fetching the user by the email
+    Optional<User> findByEmail(String email);
 }

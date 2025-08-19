@@ -27,19 +27,19 @@ public class UserServiceImpl implements UserService,UserDetailsService {
 
 
     @Override
-    public UserDetails loadUserByUsername(String username)
+    public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new UsernameNotFoundException("User not found: " + username));
+                        new UsernameNotFoundException("User not found"));
         return UserDetailsImpl.build(user);
     }
 
     // ... your other UserService methods (register, findById, etc.) go here
 
     public UserDto register(UserRegisterDto dto) {
-        // 1) check if username exists
-        if (userRepository.findByUsername(dto.getUsername()).isPresent()) {
+        // 1) check if email exists
+        if (userRepository.findByEmail(dto.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Username already taken");
         }
         // 2) fetch Role (e.g. ROLE_USER)
@@ -48,6 +48,7 @@ public class UserServiceImpl implements UserService,UserDetailsService {
         // 3) build entity
         User newUser = new User();
         newUser.setUsername(dto.getUsername());
+        newUser.setEmail(dto.getEmail());
         newUser.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         newUser.setRole(role);
         // 4) save
