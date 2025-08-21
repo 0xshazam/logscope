@@ -1,11 +1,15 @@
 package com.example.backend.service.impl;
 
+import com.example.backend.dto.DashboardStatsDto;
 import com.example.backend.dto.HourlyCountDto;
 import com.example.backend.dto.LogEntryDto;
 import com.example.backend.dto.LogStatsDto;
 import com.example.backend.entity.LogEntry;
+import com.example.backend.entity.User;
 import com.example.backend.mapper.LogEntryMapper;
 import com.example.backend.repository.LogEntryRepository;
+import com.example.backend.repository.LogFileRepository;
+import com.example.backend.repository.UserRepository;
 import com.example.backend.service.LogEntryService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,18 +18,21 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
 
+
+import java.awt.print.Pageable;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +42,8 @@ public class LogEntryServiceImpl implements LogEntryService {
 
     private final LogEntryRepository logEntryRepository;
     private final ObjectMapper mapper = new ObjectMapper();
+    private final LogFileRepository logFileRepository;
+    private final UserRepository userRepository;
     //Regex + formatter pour Nginx combined
     private static final Pattern NGINX_COMBINED = Pattern.compile(
             "(?<remoteAddr>\\S+) - (?<remoteUser>\\S+) \\[(?<timeLocal>[^\\]]+)\\] \"" +
@@ -148,5 +157,99 @@ public class LogEntryServiceImpl implements LogEntryService {
 
         return new LogStatsDto(levelCounts, hourly);
     }
+
+    @Override
+    public DashboardStatsDto getDashboardStats() {
+        // Global stats (admin)
+        Long totalLogs = logEntryRepository.getTotalLogCount();
+
+        List<Object[]> levelCounts = logEntryRepository.getAllLevelCounts();
+        Map<String, Long> levelCountMap = new HashMap<>();
+        for (Object[] row : levelCounts) {
+            levelCountMap.put((String) row[0], ((Number) row[1]).longValue());
+        }
+
+        Long errorCount = levelCountMap.getOrDefault("ERROR", 0L);
+        Long warningCount = levelCountMap.getOrDefault("WARN", 0L);
+        Long infoCount = levelCountMap.getOrDefault("INFO", 0L);
+
+        Long uploadsToday = logFileRepository.getUploadsToday();
+
+        return new DashboardStatsDto(
+                totalLogs != null ? totalLogs : 0L,
+                errorCount,
+                warningCount,
+                infoCount,
+                uploadsToday != null ? uploadsToday : 0L,
+                "2.3s" // placeholder
+        );
+    }
+
+    @Override
+    public DashboardStatsDto getDashboardStatsForUser(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+        // Total logs for this user
+        Long totalLogs = logEntryRepository.getTotalLogCountForUser(user.getUserId());
+
+        List<Object[]> levelCounts = logEntryRepository.getAllLevelCountsForUser(user.getUserId());
+        Map<String, Long> levelCountMap = new HashMap<>();
+        for (Object[] row : levelCounts) {
+            levelCountMap.put((String) row[0], ((Number) row[1]).longValue());
+        }
+
+        Long errorCount = levelCountMap.getOrDefault("ERROR", 0L);
+        Long warningCount = levelCountMap.getOrDefault("WARN", 0L);
+        Long infoCount = levelCountMap.getOrDefault("INFO", 0L);
+
+        Long uploadsToday = logFileRepository.getUploadsTodayForUser(user.getUserId());
+
+        return new DashboardStatsDto(
+                totalLogs != null ? totalLogs : 0L,
+                errorCount,
+                warningCount,
+                infoCount,
+                uploadsToday != null ? uploadsToday : 0L,
+                "2.3s"
+        );
+    }
+
+
+    @Override
+    public List<LogEntryDto> getRecentLogs(int limit, String level) {
+        PageRequest pageRequest = PageRequest.of(0, limit);
+        List<LogEntry> entries;
+
+        if (level != null && !level.isBlank() && !level.equals("all")) {
+            entries = logEntryRepository.findRecentLogEntriesByLevel(level.toUpperCase(), (Pageable) pageRequest);
+        } else {
+            entries = logEntryRepository.findRecentLogEntries((Pageable) pageRequest);
+        }
+
+        return entries.stream()
+                .map(LogEntryMapper::logEntryDto)
+                .toList();
+    }
+    @Override
+    public List<LogEntryDto> getRecentLogsForUser(String email, int limit, String level) {
+        PageRequest pageRequest = PageRequest.of(0, limit);
+        List<LogEntry> entries;
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (level != null && !level.isBlank() && !level.equals("all")) {
+            entries = logEntryRepository.findRecentLogEntriesByUserAndLevel(user.getUserId(), level.toUpperCase(), pageRequest);
+        } else {
+            entries = logEntryRepository.findRecentLogEntriesByUser(user.getUserId(), pageRequest);
+        }
+
+        return entries.stream()
+                .map(LogEntryMapper::logEntryDto)
+                .toList();
+    }
+
+
+
 
 }

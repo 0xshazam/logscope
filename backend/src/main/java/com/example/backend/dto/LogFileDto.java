@@ -1,5 +1,6 @@
 package com.example.backend.dto;
 
+import com.example.backend.entity.User;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,4 +16,5 @@ public class LogFileDto {
     private Long logFileId;
     private String fileName;
     private LocalDateTime uploadTime;
+    private User owner;
 }

@@ -1,6 +1,7 @@
+"use client";
+
 import type React from "react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -26,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAuth } from "@/context/AuthContext";
 import {
   Activity,
   AlertTriangle,
@@ -34,18 +36,10 @@ import {
   TrendingUp,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useEffect, useState } from "react";
+import { LogService } from "@/services/LogService";
+import type { DashboardStats } from "@/services/types";
 
-// Mock data - replace with actual API calls
-const mockStats = {
-  totalLogs: 12847,
-  errorCount: 234,
-  warningCount: 1456,
-  infoCount: 11157,
-  uploadsToday: 8,
-  avgProcessingTime: "2.3s",
-};
 
 const mockRecentLogs = [
   {
@@ -90,14 +84,29 @@ export function Dashboard() {
   const [isUploading, setIsUploading] = useState(false);
   const [filterLevel, setFilterLevel] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const {user} = useAuth();
+  const { user } = useAuth();
 
-  // Mock user data - replace with actual auth context
-  const user1 = {
-    username: "john_doe",
-    displayName: "John Doe",
-    avatar: "/placeholder.svg?height=40&width=40",
-  };
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
+    null
+  );
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        const stats = await LogService.getDashboardStats();
+        setDashboardStats(stats);
+      } catch (error) {
+        console.error("Error fetching dashboard stats:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, []);
+
+  console.log(loading);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -118,7 +127,6 @@ export function Dashboard() {
       }, 200);
     }
   };
-  // console.log(user);
 
   const getLevelBadge = (level: string) => {
     const variants = {
@@ -141,23 +149,12 @@ export function Dashboard() {
       log.source.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesLevel && matchesSearch;
   });
+
   return (
     <div className="space-y-8">
       {/* Dashboard Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Avatar className="h-12 w-12">
-            <AvatarImage
-              src={user1.avatar || "/placeholder.svg"}
-              alt={user?.username}
-            />
-            <AvatarFallback>
-              {user1.displayName
-                .split(" ")
-                .map((n) => n[0])
-                .join("")}
-            </AvatarFallback>
-          </Avatar>
           <div>
             <h1 className="text-2xl font-bold text-foreground">
               Welcome back, {user?.username}!
@@ -184,7 +181,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockStats.totalLogs.toLocaleString()}
+              {dashboardStats?.totalLogs.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 mr-1" />
@@ -200,7 +197,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">
-              {mockStats.errorCount}
+              {dashboardStats?.errorCount.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">-8% from yesterday</p>
           </CardContent>
@@ -213,7 +210,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-yellow-600">
-              {mockStats.warningCount}
+              {dashboardStats?.warningCount}
             </div>
             <p className="text-xs text-muted-foreground">+3% from yesterday</p>
           </CardContent>
@@ -225,10 +222,10 @@ export function Dashboard() {
             <Upload className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockStats.uploadsToday}</div>
+            <div className="text-2xl font-bold">{dashboardStats?.uploadsToday}</div>
             <p className="text-xs text-muted-foreground">
               <Clock className="inline h-3 w-3 mr-1" />
-              Avg: {mockStats.avgProcessingTime}
+              Avg: {dashboardStats?.avgProcessingTime}
             </p>
           </CardContent>
         </Card>

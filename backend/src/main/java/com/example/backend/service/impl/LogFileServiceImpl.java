@@ -3,9 +3,11 @@ package com.example.backend.service.impl;
 import com.example.backend.dto.LogFileDto;
 import com.example.backend.entity.LogEntry;
 import com.example.backend.entity.LogFile;
+import com.example.backend.entity.User;
 import com.example.backend.mapper.LogFileMapper;
 import com.example.backend.repository.LogEntryRepository;
 import com.example.backend.repository.LogFileRepository;
+import com.example.backend.repository.UserRepository;
 import com.example.backend.service.LogFileService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +25,13 @@ public class LogFileServiceImpl implements LogFileService {
 
     private final LogFileRepository logFileRepository;
     private final LogEntryRepository logEntryRepository;
+    private final UserRepository userRepository;
 
     //Sauve le LogFile et crée un LogEntry raw pour chaque ligne du fichier.
     //File is the uploaded file and source represent it's type : nginx, apache, syslog....
     @Override
     @Transactional //so if something goes wrong nothing is saved to the db, make it automatic
-    public LogFileDto saveLogFile(MultipartFile file, String source){
+    public LogFileDto saveLogFile(MultipartFile file, String source, User owner){
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Le fichier est vide ou manquant");
         }
@@ -36,6 +39,7 @@ public class LogFileServiceImpl implements LogFileService {
         LogFile logFile = new LogFile();
         try {
             logFile.setFileName(file.getOriginalFilename());
+            logFile.setOwner(owner);
             //the uploaded time will be set automatically when the file is saved to the db
             logFile = logFileRepository.save(logFile);
 
@@ -64,5 +68,15 @@ public class LogFileServiceImpl implements LogFileService {
     public List<LogFileDto> getAllLogFiles() {
         return logFileRepository.findAll().stream()
                 .map(LogFileMapper::toLogFileDto).toList();
+    }
+
+    @Override
+    public List<LogFileDto> getAllLogFilesForUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+        return logFileRepository.findByOwner(user)
+                .stream()
+                .map(LogFileMapper::toLogFileDto)
+                .toList();
     }
 }
