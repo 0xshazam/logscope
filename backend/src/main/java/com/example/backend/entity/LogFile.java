@@ -33,4 +33,8 @@ public class LogFile {
             orphanRemoval = true
     )
     List<LogEntry> logEntries = new ArrayList<>();
+
+    @ManyToOne(fetch=FetchType.LAZY)
+    @JoinColumn(name ="user_id", nullable = false)
+    User owner;
 }
