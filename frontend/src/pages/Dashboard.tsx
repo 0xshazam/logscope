@@ -40,7 +40,6 @@ import { useEffect, useState } from "react";
 import { LogService } from "@/services/LogService";
 import type { DashboardStats } from "@/services/types";
 
-
 const mockRecentLogs = [
   {
     id: 1,
@@ -86,18 +85,28 @@ export function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user } = useAuth();
 
-  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
-    null
-  );
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
+        setError(null);
         const stats = await LogService.getDashboardStats();
         setDashboardStats(stats);
       } catch (error) {
         console.error("Error fetching dashboard stats:", error);
+        setError("Failed to load dashboard statistics");
+        // Set default values so the UI doesn't break
+        setDashboardStats({
+          totalLogs: 0,
+          errorCount: 0,
+          warningCount: 0,
+          infoCount: 0,
+          uploadsToday: 0,
+          avgProcessingTime: "0s"
+        });
       } finally {
         setLoading(false);
       }
@@ -105,8 +114,6 @@ export function Dashboard() {
 
     fetchDashboardStats();
   }, []);
-
-  console.log(loading);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -150,6 +157,17 @@ export function Dashboard() {
     return matchesLevel && matchesSearch;
   });
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-2 text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Dashboard Header */}
@@ -162,6 +180,11 @@ export function Dashboard() {
             <p className="text-muted-foreground">
               Here's what's happening with your logs today.
             </p>
+            {error && (
+              <p className="text-sm text-destructive mt-1">
+                {error}
+              </p>
+            )}
           </div>
         </div>
         <div className="text-right">
@@ -181,7 +204,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {dashboardStats?.totalLogs.toLocaleString()}
+              {dashboardStats?.totalLogs?.toLocaleString() || 0}
             </div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 mr-1" />
@@ -197,7 +220,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">
-              {dashboardStats?.errorCount.toLocaleString()}
+              {dashboardStats?.errorCount?.toLocaleString() || 0}
             </div>
             <p className="text-xs text-muted-foreground">-8% from yesterday</p>
           </CardContent>
@@ -210,7 +233,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-yellow-600">
-              {dashboardStats?.warningCount}
+              {dashboardStats?.warningCount || 0}
             </div>
             <p className="text-xs text-muted-foreground">+3% from yesterday</p>
           </CardContent>
@@ -222,10 +245,10 @@ export function Dashboard() {
             <Upload className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dashboardStats?.uploadsToday}</div>
+            <div className="text-2xl font-bold">{dashboardStats?.uploadsToday || 0}</div>
             <p className="text-xs text-muted-foreground">
               <Clock className="inline h-3 w-3 mr-1" />
-              Avg: {dashboardStats?.avgProcessingTime}
+              Avg: {dashboardStats?.avgProcessingTime || "0s"}
             </p>
           </CardContent>
         </Card>

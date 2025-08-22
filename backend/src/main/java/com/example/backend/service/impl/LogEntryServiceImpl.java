@@ -19,9 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
-
-import java.awt.print.Pageable;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -36,7 +35,6 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-//Logger log
 @Slf4j
 public class LogEntryServiceImpl implements LogEntryService {
 
@@ -44,7 +42,8 @@ public class LogEntryServiceImpl implements LogEntryService {
     private final ObjectMapper mapper = new ObjectMapper();
     private final LogFileRepository logFileRepository;
     private final UserRepository userRepository;
-    //Regex + formatter pour Nginx combined
+
+    // Regex + formatter for Nginx combined
     private static final Pattern NGINX_COMBINED = Pattern.compile(
             "(?<remoteAddr>\\S+) - (?<remoteUser>\\S+) \\[(?<timeLocal>[^\\]]+)\\] \"" +
                     "(?<request>[^\"]*)\" (?<status>\\d{3}) (?<bytes>\\d+|-) \"" +
@@ -56,19 +55,17 @@ public class LogEntryServiceImpl implements LogEntryService {
 
     private void parseNginx(LogEntry logEntry){
         Matcher m = NGINX_COMBINED.matcher(logEntry.getRawLog());
-        //we check if the raw log have the nginx format
         if (!m.matches()){
             log.warn("Skipped malformed Nginx line (id={}): {}", logEntry.getLogEntryId(), logEntry.getRawLog());
             return;
         }
-        //extracting the logTime
+
         ZonedDateTime zdt = ZonedDateTime.parse(m.group("timeLocal"), DTF);
         logEntry.setLogTime(zdt.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime());
-        //extracting the logLevel
+
         int status = Integer.parseInt(m.group("status"));
         logEntry.setLogLevel(status < 300 ? "INFO" : status < 400 ? "WARN" : "ERROR");
-        //serialization of the json
-        //especially we're structuring the raw data so we can make the parsed data meaningful with key value pairs
+
         ObjectNode data = mapper.createObjectNode()
                 .put("remote_addr", m.group("remoteAddr"))
                 .put("remote_user", m.group("remoteUser"))
@@ -82,21 +79,19 @@ public class LogEntryServiceImpl implements LogEntryService {
 
     private void parseJsonLine(LogEntry logEntry) throws Exception{
         JsonNode node = mapper.readTree(logEntry.getRawLog());
-        //extracting the logTime
         long millis = node.get("timestamp").asLong();
         LocalDateTime localDateTime = LocalDateTime.ofInstant(
                 java.time.Instant.ofEpochMilli(millis),
                 ZoneId.systemDefault()
         );
         logEntry.setLogTime(localDateTime);
-        //same for logLevel
         logEntry.setLogLevel(node.get("level").asText());
         ((ObjectNode) node).put("message", node.get("message").asText());
         logEntry.setParsedData(node);
     }
 
     @Override
-    @Scheduled(fixedDelay = 30_000) //each 30 seconds
+    @Scheduled(fixedDelay = 30_000) // each 30 seconds
     public void parseRawEntries() {
         List<LogEntry> raws = logEntryRepository.findByParsedDataIsNull();
         for (LogEntry logEntry : raws){
@@ -118,7 +113,7 @@ public class LogEntryServiceImpl implements LogEntryService {
         List<LogEntryDto> logEntryDtos;
         boolean hasLevel = logLevel != null && !logLevel.isBlank();
         boolean hasRange = (from != null && to != null);
-        //we will use different methods from the repo based on the param
+
         if(hasLevel && hasRange){
             logEntryDtos = logEntryRepository.findByLogFile_LogFileIdAndLogLevelAndLogTimeBetween(
                     logFileId,logLevel,from,to).stream().map(LogEntryMapper::logEntryDto).toList();
@@ -138,15 +133,13 @@ public class LogEntryServiceImpl implements LogEntryService {
 
     @Override
     public LogStatsDto getStats(Long logFileId) {
-        //get level counts converting the object to map with key string and value long
         List<Object[]> rawLevel = logEntryRepository.countByLevel(logFileId);
         Map<String,Long> levelCounts = rawLevel.stream()
                 .collect(Collectors.toMap(
-                        row -> (String) row[0], //casting the string of logLevel
-                        row -> ((Number) row[1]).longValue() //the count
+                        row -> (String) row[0],
+                        row -> ((Number) row[1]).longValue()
                 ));
 
-        //get the hourly count and converting the object to hourly dto
         List<Object[]> rawHour = logEntryRepository.countByHour(logFileId);
         List<HourlyCountDto> hourly = rawHour.stream()
                 .map(row -> new HourlyCountDto(
@@ -160,7 +153,6 @@ public class LogEntryServiceImpl implements LogEntryService {
 
     @Override
     public DashboardStatsDto getDashboardStats() {
-        // Global stats (admin)
         Long totalLogs = logEntryRepository.getTotalLogCount();
 
         List<Object[]> levelCounts = logEntryRepository.getAllLevelCounts();
@@ -181,16 +173,15 @@ public class LogEntryServiceImpl implements LogEntryService {
                 warningCount,
                 infoCount,
                 uploadsToday != null ? uploadsToday : 0L,
-                "2.3s" // placeholder
+                "2.3s"
         );
     }
 
     @Override
     public DashboardStatsDto getDashboardStatsForUser(String email) {
-
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
-        // Total logs for this user
+
         Long totalLogs = logEntryRepository.getTotalLogCountForUser(user.getUserId());
 
         List<Object[]> levelCounts = logEntryRepository.getAllLevelCountsForUser(user.getUserId());
@@ -215,41 +206,37 @@ public class LogEntryServiceImpl implements LogEntryService {
         );
     }
 
-
     @Override
     public List<LogEntryDto> getRecentLogs(int limit, String level) {
-        PageRequest pageRequest = PageRequest.of(0, limit);
+        Pageable pageRequest = PageRequest.of(0, limit);
         List<LogEntry> entries;
 
         if (level != null && !level.isBlank() && !level.equals("all")) {
-            entries = logEntryRepository.findRecentLogEntriesByLevel(level.toUpperCase(), (Pageable) pageRequest);
+            entries = logEntryRepository.findRecentLogEntriesByLevel(level.toUpperCase(), pageRequest);
         } else {
-            entries = logEntryRepository.findRecentLogEntries((Pageable) pageRequest);
+            entries = logEntryRepository.findRecentLogEntries(pageRequest);
         }
 
         return entries.stream()
                 .map(LogEntryMapper::logEntryDto)
                 .toList();
     }
+
     @Override
     public List<LogEntryDto> getRecentLogsForUser(String email, int limit, String level) {
-        PageRequest pageRequest = PageRequest.of(0, limit);
-        List<LogEntry> entries;
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
+        List<LogEntry> entries;
+
         if (level != null && !level.isBlank() && !level.equals("all")) {
-            entries = logEntryRepository.findRecentLogEntriesByUserAndLevel(user.getUserId(), level.toUpperCase(), pageRequest);
+            entries = logEntryRepository.findRecentLogEntriesByUserAndLevel(user.getUserId(), level.toUpperCase(), limit);
         } else {
-            entries = logEntryRepository.findRecentLogEntriesByUser(user.getUserId(), pageRequest);
+            entries = logEntryRepository.findRecentLogEntriesByUser(user.getUserId(), limit);
         }
 
         return entries.stream()
                 .map(LogEntryMapper::logEntryDto)
                 .toList();
     }
-
-
-
-
 }
