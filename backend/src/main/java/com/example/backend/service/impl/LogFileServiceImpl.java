@@ -31,43 +31,53 @@ public class LogFileServiceImpl implements LogFileService {
     //File is the uploaded file and source represent it's type : nginx, apache, syslog....
     @Override
     @Transactional //so if something goes wrong nothing is saved to the db, make it automatic
-    public LogFileDto saveLogFile(MultipartFile file, String source, User owner){
+    public LogFileDto saveLogFile(MultipartFile file, User owner){
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Le fichier est vide ou manquant");
         }
         //create and persist
         LogFile logFile = new LogFile();
+        List<LogEntry> entries = new ArrayList<>();
         try {
             logFile.setFileName(file.getOriginalFilename());
+            logFile.setFileSize(file.getSize());
             logFile.setOwner(owner);
             //the uploaded time will be set automatically when the file is saved to the db
             logFile = logFileRepository.save(logFile);
 
             //create raw lines for each log entry
             String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-            List<LogEntry> entries = new ArrayList<>();
             for (String line : content.split("\\r?\\n")){
+                //skipping empty lines
+                if (line.trim().isEmpty()) continue;
                 LogEntry logEntry = new LogEntry();
                 logEntry.setLogFile(logFile);
-                logEntry.setSource(source);
-                logEntry.setRawLog(line);
+                //we will get the source when parsing
+                logEntry.setSource("pending");
+                logEntry.setRawLog(line.trim());
                 entries.add(logEntry);
+            }
+            if (!entries.isEmpty()) {
                 //for the logTime, logLevel and parsedData will be null till the parsing processing
                 //then we save this object that will modify on it later to the db
                 logEntryRepository.saveAll(entries);
             }
-
         } catch (IOException e){
             throw new IllegalArgumentException("Impossible de lire le fichier : " + e.getMessage(), e);
         }
-        return LogFileMapper.toLogFileDto(logFile);
+        //for new files, entry count is the number of lines we just added
+        Long entryCount = (long) entries.size();
+        return LogFileMapper.toLogFileDto(logFile, entryCount);
     }
 
     @Override
     @Transactional
     public List<LogFileDto> getAllLogFiles() {
         return logFileRepository.findAll().stream()
-                .map(LogFileMapper::toLogFileDto).toList();
+                .map(logFile -> {
+                    Long entryCount = logFileRepository.getEntryCountByFileId(logFile.getLogFileId());
+                    return LogFileMapper.toLogFileDto(logFile,entryCount);
+                }).toList();
     }
 
     @Override
@@ -76,7 +86,10 @@ public class LogFileServiceImpl implements LogFileService {
                 .orElseThrow(() -> new IllegalStateException("User not found"));
         return logFileRepository.findByOwner(user)
                 .stream()
-                .map(LogFileMapper::toLogFileDto)
+                .map(logFile -> {
+                    Long entryCount = logFileRepository.getEntryCountByFileId(logFile.getLogFileId());
+                    return LogFileMapper.toLogFileDto(logFile, entryCount);
+                })
                 .toList();
     }
 }

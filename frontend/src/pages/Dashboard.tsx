@@ -1,5 +1,3 @@
-"use client";
-
 import type React from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,111 +26,115 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/context/AuthContext";
+import { LogService } from "@/services/LogService";
+import type { DashboardStats, LogEntry } from "@/services/types";
 import {
   Activity,
   AlertTriangle,
-  Clock,
+  CircleAlert,
+  CircleDot,
   Database,
-  TrendingUp,
   Upload,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { LogService } from "@/services/LogService";
-import type { DashboardStats } from "@/services/types";
-
-const mockRecentLogs = [
-  {
-    id: 1,
-    level: "ERROR",
-    message: "Database connection failed",
-    timestamp: "2024-01-15 14:30:22",
-    source: "api-server",
-  },
-  {
-    id: 2,
-    level: "WARN",
-    message: "High memory usage detected",
-    timestamp: "2024-01-15 14:28:15",
-    source: "worker-01",
-  },
-  {
-    id: 3,
-    level: "INFO",
-    message: "User authentication successful",
-    timestamp: "2024-01-15 14:25:10",
-    source: "auth-service",
-  },
-  {
-    id: 4,
-    level: "ERROR",
-    message: "Payment processing timeout",
-    timestamp: "2024-01-15 14:22:45",
-    source: "payment-gateway",
-  },
-  {
-    id: 5,
-    level: "INFO",
-    message: "Backup completed successfully",
-    timestamp: "2024-01-15 14:20:30",
-    source: "backup-service",
-  },
-];
+import { useCallback, useEffect, useState } from "react";
 
 export function Dashboard() {
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const [filterLevel, setFilterLevel] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
   const { user } = useAuth();
-
-  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [recentLogs, setRecentLogs] = useState<LogEntry[]>([]);
+  //states for the table filering
+  const [filterLevel, setFilterLevel] = useState("all");
+  const [filterSource, setFilterSource] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
 
-  useEffect(() => {
-    const fetchDashboardStats = async () => {
-      try {
-        setError(null);
-        const stats = await LogService.getDashboardStats();
-        setDashboardStats(stats);
-      } catch (error) {
-        console.error("Error fetching dashboard stats:", error);
-        setError("Failed to load dashboard statistics");
-        // Set default values so the UI doesn't break
-        setDashboardStats({
-          totalLogs: 0,
-          errorCount: 0,
-          warningCount: 0,
-          infoCount: 0,
-          uploadsToday: 0,
-          avgProcessingTime: "0s"
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDashboardStats();
+  const fetchDashboardStats = useCallback(async () => {
+    try {
+      setError(null);
+      const stats = await LogService.getDashboardStats();
+      setDashboardStats(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      setError("Failed to load dashboard statistics");
+      setDashboardStats({
+        totalLogs: 0,
+        errorCount: 0,
+        warningCount: 0,
+        infoCount: 0,
+        uploadsToday: 0,
+        avgProcessingTime: "0s",
+      });
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setIsUploading(true);
-      setUploadProgress(0);
+  useEffect(() => {
+    fetchDashboardStats();
+  }, [fetchDashboardStats]);
 
-      // Simulate upload progress
-      const interval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval);
-            setIsUploading(false);
-            return 100;
-          }
-          return prev + 10;
-        });
-      }, 200);
+  const fetchRecentLogs = async () => {
+    try {
+      //we will filter locally
+      const logs = await LogService.getRecentLogs(50);
+      setRecentLogs(logs);
+    } catch (error) {
+      console.error("Error fetching recent logs:", error);
     }
+  };
+
+  useEffect(() => {
+    fetchRecentLogs();
+  }, []);
+
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      await LogService.uploadLog(file, setUploadProgress);
+
+      // refresh stats after one scheduler cycle
+      setTimeout(() => {
+        fetchDashboardStats();
+        fetchRecentLogs();
+      }, 15000); // 15s same as backend schedule
+    } catch (error) {
+      console.error("Upload failed:", error);
+      setError("Upload failed. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const extractLogMessage = (log: LogEntry) => {
+    // Try parsed data first
+    if (log.parsedData && typeof log.parsedData === "object") {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const parsed = log.parsedData as any;
+      // For web server logs (nginx/apache)
+      if (parsed.request) return parsed.request;
+      // For JSON logs
+      if (parsed.message) return parsed.message;
+      // For syslog
+      if (parsed.process && parsed.message) {
+        return `[${parsed.process}] ${parsed.message}`;
+      }
+    }
+    // Fallback to truncated raw log
+    return log.rawLog.length > 100
+      ? log.rawLog.substring(0, 100) + "..."
+      : log.rawLog;
   };
 
   const getLevelBadge = (level: string) => {
@@ -149,13 +151,31 @@ export function Dashboard() {
     );
   };
 
-  const filteredLogs = mockRecentLogs.filter((log) => {
-    const matchesLevel = filterLevel === "all" || log.level === filterLevel;
+  // CLIENT-SIDE FILTERING - This was missing!
+  const filteredLogs = recentLogs.filter((log) => {
+    // Level filter
+    const matchesLevel = filterLevel === "all" || log.logLevel === filterLevel;
+    // Source filter
+    const matchesSource = filterSource === "all" || log.source === filterSource;
+    // Search filter
+    const message = extractLogMessage(log).toLowerCase();
+    const source = log.source.toLowerCase();
+    const level = log.logLevel.toLowerCase();
+    const searchLower = searchTerm.toLowerCase();
+
     const matchesSearch =
-      log.message.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.source.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesLevel && matchesSearch;
+      searchTerm === "" ||
+      message.includes(searchLower) ||
+      source.includes(searchLower) ||
+      level.includes(searchLower);
+
+    return matchesLevel && matchesSource && matchesSearch;
   });
+
+  // Get unique sources for the filter dropdown
+  const availableSources = Array.from(
+    new Set(recentLogs.map((log) => log.source))
+  ).sort();
 
   if (loading) {
     return (
@@ -180,11 +200,7 @@ export function Dashboard() {
             <p className="text-muted-foreground">
               Here's what's happening with your logs today.
             </p>
-            {error && (
-              <p className="text-sm text-destructive mt-1">
-                {error}
-              </p>
-            )}
+            {error && <p className="text-sm text-destructive mt-1">{error}</p>}
           </div>
         </div>
         <div className="text-right">
@@ -196,7 +212,7 @@ export function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Logs</CardTitle>
@@ -206,23 +222,20 @@ export function Dashboard() {
             <div className="text-2xl font-bold">
               {dashboardStats?.totalLogs?.toLocaleString() || 0}
             </div>
-            <p className="text-xs text-muted-foreground">
-              <TrendingUp className="inline h-3 w-3 mr-1" />
-              +12% from last month
-            </p>
+            <p className="text-xs text-muted-foreground">Updated just now</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Errors</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-destructive" />
+            <CardTitle className="text-sm font-medium">Infos</CardTitle>
+            <CircleDot className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">
-              {dashboardStats?.errorCount?.toLocaleString() || 0}
+            <div className="text-2xl font-bold text-blue-500">
+              {dashboardStats?.infoCount?.toLocaleString() || 0}
             </div>
-            <p className="text-xs text-muted-foreground">-8% from yesterday</p>
+            <p className="text-xs text-muted-foreground">No action required</p>
           </CardContent>
         </Card>
 
@@ -235,7 +248,20 @@ export function Dashboard() {
             <div className="text-2xl font-bold text-yellow-600">
               {dashboardStats?.warningCount || 0}
             </div>
-            <p className="text-xs text-muted-foreground">+3% from yesterday</p>
+            <p className="text-xs text-muted-foreground">Review recommended</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Errors</CardTitle>
+            <CircleAlert className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">
+              {dashboardStats?.errorCount?.toLocaleString() || 0}
+            </div>
+            <p className="text-xs text-muted-foreground">Needs attention</p>
           </CardContent>
         </Card>
 
@@ -245,10 +271,11 @@ export function Dashboard() {
             <Upload className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dashboardStats?.uploadsToday || 0}</div>
+            <div className="text-2xl font-bold">
+              {dashboardStats?.uploadsToday || 0}
+            </div>
             <p className="text-xs text-muted-foreground">
-              <Clock className="inline h-3 w-3 mr-1" />
-              Avg: {dashboardStats?.avgProcessingTime || "0s"}
+              Processing pipeline active
             </p>
           </CardContent>
         </Card>
@@ -262,7 +289,8 @@ export function Dashboard() {
             Upload Log Files
           </CardTitle>
           <CardDescription>
-            Drag and drop your log files here or click to browse
+            Files are processed automatically. Stats will update within ~15
+            seconds.{" "}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -329,6 +357,19 @@ export function Dashboard() {
                 <SelectItem value="INFO">Info</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={filterSource} onValueChange={setFilterSource}>
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="All Sources" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Sources</SelectItem>
+                {availableSources.map((source) => (
+                  <SelectItem key={source} value={source}>
+                    {source.charAt(0).toUpperCase() + source.slice(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="rounded-md border">
@@ -342,18 +383,31 @@ export function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredLogs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell>{getLevelBadge(log.level)}</TableCell>
-                    <TableCell className="font-medium">{log.message}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {log.source}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {log.timestamp}
+                {filteredLogs.length > 0 ? (
+                  filteredLogs.map((log) => (
+                    <TableRow key={log.logEntryId}>
+                      <TableCell>{getLevelBadge(log.logLevel)}</TableCell>
+                      <TableCell className="font-medium">
+                        {extractLogMessage(log)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        <Badge variant="outline">{log.source}</Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {new Date(log.logTime).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="text-center py-4 text-muted-foreground"
+                    >
+                      No logs match your current filters
                     </TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </div>

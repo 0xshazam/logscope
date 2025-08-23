@@ -1,5 +1,3 @@
-"use client"
-
 import { NavLink } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { LayoutDashboard, FileText, Upload, Settings, User, BarChart3, ChevronLeft } from "lucide-react"

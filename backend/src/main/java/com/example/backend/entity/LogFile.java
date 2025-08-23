@@ -27,6 +27,9 @@ public class LogFile {
     @Column(name = "upload_timestamp", nullable = false, updatable = false)
     private LocalDateTime uploadTime;
 
+    @Column(name = "file_size")
+    private Long fileSize; //in bytes
+
     @OneToMany(
             mappedBy = "logFile",
             cascade = CascadeType.ALL,

@@ -4,9 +4,9 @@ import com.example.backend.dto.LogFileDto;
 import com.example.backend.entity.LogFile;
 
 public class LogFileMapper {
-    public static LogFileDto toLogFileDto (LogFile logFile){
+    public static LogFileDto toLogFileDto (LogFile logFile, Long entryCount){
         return new LogFileDto(logFile.getLogFileId(),logFile.getFileName(),
-                logFile.getUploadTime(), logFile.getOwner()
+                logFile.getUploadTime(), logFile.getFileSize(), entryCount, logFile.getOwner()
         );
     }
 
