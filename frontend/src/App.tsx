@@ -8,7 +8,7 @@ import Register from "./pages/Register";
 import { Uploadd } from "./pages/Upload";
 import { ThemeProvider } from "./providers/theme-provider";
 import { RequireAuth } from "./routes/RequiredAuth";
-import { Logs } from "./pages/Logs";
+// import { Logs } from "./pages/Logs";
 
 function App() {
   return (
@@ -29,14 +29,14 @@ function App() {
                 </DashboardLayout>
               }
             />
-            <Route
+            {/* <Route
               path="/logs"
               element={
                 <DashboardLayout>
                   <Logs />
                 </DashboardLayout>
               }
-            />
+            /> */}
             <Route
               path="/upload"
               element={
