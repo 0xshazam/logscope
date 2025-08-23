@@ -1,9 +1,10 @@
-// Updated types.ts to match backend DTOs exactly
-
 export interface LogFile {
   logFileId: number;
   fileName: string;
-  uploadTime: string; // ISO string from LocalDateTime
+  uploadTime: string;
+  fileSize: number; 
+  entryCount: number;
+  status: "completed"; 
   owner: {
     userId: number;
     username: string;
@@ -19,13 +20,14 @@ export interface LogStats {
 }
 
 export interface LogEntry {
-  logEntryId: number; // Changed from 'id' to match backend
+  logEntryId: number;
   logFileId: number;
   source: string;
-  logLevel: string; // Changed from 'level' to match backend
-  logTime: string; // Changed from 'logTime' to match backend
-  rawLog: string; // Changed from 'message' to match backend - you might want to display this or parsed data
-  parsedData?: unknown; // Optional parsed JSON data
+  logLevel: string;
+  logTime: string;
+  rawLog: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  parsedData?: any;
 }
 
 export interface HourlyCount {
@@ -33,7 +35,7 @@ export interface HourlyCount {
   count: number;
 }
 
-// New interface for dashboard stats
+// dashboard stats
 export interface DashboardStats {
   totalLogs: number;
   errorCount: number;

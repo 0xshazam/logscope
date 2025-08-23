@@ -6,15 +6,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface LogFileRepository extends JpaRepository<LogFile,Long> {
     List<LogFile> findByOwner(User owner);
 
-    // Global dashboard queries
-    @Query(value = "SELECT COUNT(f) FROM LogFile f WHERE DATE(f.uploadTime) = CURRENT_DATE", nativeQuery = true)
-    Long getUploadsToday();
+    @Query("SELECT COUNT(le) FROM LogEntry le WHERE le.logFile.logFileId = :fileId AND le.parsedData IS NOT NULL")
+    Long getEntryCountByFileId(@Param("fileId") Long fileId);
 
-    @Query(value = "SELECT COUNT(*) FROM log_files f WHERE DATE(f.upload_timestamp) = CURRENT_DATE AND f.user_id = :userId", nativeQuery = true)
-    Long getUploadsTodayForUser(@Param("userId") Long userId);
+    //upload today for the admin
+    @Query("SELECT COUNT(f) FROM LogFile f WHERE DATE(f.uploadTime) = :today")
+    Long countUploadsByDate(@Param("today") LocalDate today);
+    //upload today for specific user
+    @Query("SELECT COUNT(f) FROM LogFile f WHERE DATE(f.uploadTime) = :today AND f.owner.userId = :userId")
+    Long countUploadsByDateAndUser(@Param("today") LocalDate today, @Param("userId") Long userId);
 }

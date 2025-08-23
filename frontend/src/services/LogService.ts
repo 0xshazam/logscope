@@ -1,16 +1,14 @@
 import api from "./apiClient";
-import type { LogEntry, LogFile, LogStats, DashboardStats } from "./types";
+import type { DashboardStats, LogEntry, LogFile, LogStats } from "./types";
 
 export const LogService = {
   // Upload a log file
   uploadLog: async (
     file: File,
-    source = "nginx",
     onProgress?: (percent: number) => void
   ) => {
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("source", source);
 
     return api.post("/api/logs/upload", formData, {
       headers: { "Content-Type": "multipart/form-data" },
@@ -41,7 +39,7 @@ export const LogService = {
     return res.data;
   },
 
-  // NEW: Dashboard methods
+  // Dashboard methods
   getDashboardStats: async (): Promise<DashboardStats> => {
     const res = await api.get<DashboardStats>("/api/logs/dashboard/stats");
     return res.data;
@@ -51,8 +49,10 @@ export const LogService = {
     const params = new URLSearchParams();
     params.append("limit", limit.toString());
     if (level && level !== "all") params.append("level", level);
-    
-    const res = await api.get<LogEntry[]>(`/api/logs/dashboard/recent?${params}`);
+
+    const res = await api.get<LogEntry[]>(
+      `/api/logs/dashboard/recent?${params}`
+    );
     return res.data;
   },
 };

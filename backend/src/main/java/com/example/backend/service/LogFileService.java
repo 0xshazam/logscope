@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.util.List;
 
 public interface LogFileService {
-    LogFileDto saveLogFile(MultipartFile file, String source, User owner) throws IOException;
+    LogFileDto saveLogFile(MultipartFile file, User owner) throws IOException;
     List<LogFileDto> getAllLogFiles();
     List<LogFileDto> getAllLogFilesForUser(String email);
 }

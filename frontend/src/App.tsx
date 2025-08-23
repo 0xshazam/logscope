@@ -2,13 +2,13 @@ import { Route, Routes } from "react-router-dom";
 import { DashboardLayout } from "./components/DashLayout";
 import { Dashboard } from "./pages/Dashboard";
 import Login from "./pages/Login";
-// import { Logs } from "./pages/Logs";
 import NotFound from "./pages/NotFound";
 import { Profile } from "./pages/Profile";
 import Register from "./pages/Register";
 import { Uploadd } from "./pages/Upload";
 import { ThemeProvider } from "./providers/theme-provider";
 import { RequireAuth } from "./routes/RequiredAuth";
+import { Logs } from "./pages/Logs";
 
 function App() {
   return (
@@ -29,14 +29,14 @@ function App() {
                 </DashboardLayout>
               }
             />
-            {/* <Route
+            <Route
               path="/logs"
               element={
                 <DashboardLayout>
                   <Logs />
                 </DashboardLayout>
               }
-            /> */}
+            />
             <Route
               path="/upload"
               element={

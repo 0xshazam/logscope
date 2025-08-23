@@ -31,14 +31,13 @@ public class LogController {
 
     @PostMapping("/upload")
     public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
-                                    @RequestParam(value = "source", defaultValue = "nginx") String source,
                                     Principal principal){
         try{
             //getting the email from the JWT subject
             User user = userRepository.findByEmail(principal.getName())
                     .orElseThrow(() -> new IllegalStateException("User not found"));
 
-            LogFileDto saved = logFileService.saveLogFile(file, source, user);
+            LogFileDto saved = logFileService.saveLogFile(file, user);
             return ResponseEntity
                     .status(HttpStatus.CREATED)
                     .body(Map.of(

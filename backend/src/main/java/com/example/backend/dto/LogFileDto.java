@@ -16,5 +16,7 @@ public class LogFileDto {
     private Long logFileId;
     private String fileName;
     private LocalDateTime uploadTime;
+    private Long fileSize;
+    private Long entryCount;
     private User owner;
 }
