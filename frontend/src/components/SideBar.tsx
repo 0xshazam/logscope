@@ -1,9 +1,22 @@
-import { NavLink } from "react-router-dom"
-import { cn } from "@/lib/utils"
-import { LayoutDashboard, FileText, Upload, Settings, User, BarChart3, ChevronLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import {
+  BarChart3,
+  ChevronLeft,
+  FileText,
+  LayoutDashboard,
+  Settings,
+  Upload,
+  User,
+} from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -12,11 +25,11 @@ const navigation = [
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Profile", href: "/profile", icon: User },
   { name: "Settings", href: "/settings", icon: Settings },
-]
+];
 
 interface SidebarProps {
-  isCollapsed: boolean
-  onToggle: () => void
+  isCollapsed: boolean;
+  onToggle: () => void;
 }
 
 export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
@@ -24,16 +37,21 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
     <div
       className={cn(
         "hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:flex-col transition-all duration-300",
-        isCollapsed ? "lg:w-16" : "lg:w-64",
+        isCollapsed ? "lg:w-16" : "lg:w-64"
       )}
     >
       <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-border bg-card px-6 pb-4">
         {/* Logo Section */}
         <div className="flex h-16 shrink-0 items-center justify-between">
           {!isCollapsed && (
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                <BarChart3 className="w-5 h-5 text-primary" />
+            <div className="flex items-center">
+              <div className="w-10 h-10 rounded-lg overflow-hidden justify-center">
+                <img
+                  src="/logo.png"
+                  alt="LogScope Logo"
+                  className="w-10 h-10 object-contain"
+                />
+                {/* <BarChart3 className="w-5 h-5 text-primary" /> */}
               </div>
               <h1 className="text-xl font-bold text-foreground">LogScope</h1>
             </div>
@@ -65,7 +83,7 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                                 isActive
                                   ? "bg-primary text-primary-foreground"
                                   : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                                isCollapsed && "justify-center",
+                                isCollapsed && "justify-center"
                               )
                             }
                           >
@@ -94,13 +112,21 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
             variant="ghost"
             size="sm"
             onClick={onToggle}
-            className={cn("w-full justify-start", isCollapsed && "justify-center px-2")}
+            className={cn(
+              "w-full justify-start",
+              isCollapsed && "justify-center px-2"
+            )}
           >
-            <ChevronLeft className={cn("h-4 w-4 transition-transform", isCollapsed && "rotate-180")} />
+            <ChevronLeft
+              className={cn(
+                "h-4 w-4 transition-transform",
+                isCollapsed && "rotate-180"
+              )}
+            />
             {!isCollapsed && <span className="ml-2">Collapse</span>}
           </Button>
         </div>
       </div>
     </div>
-  )
+  );
 }

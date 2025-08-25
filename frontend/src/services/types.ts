@@ -1,10 +1,10 @@
 export interface LogFile {
+  uploadedAt: string | number | Date;
   logFileId: number;
   fileName: string;
   uploadTime: string;
-  fileSize: number; 
+  fileSize: number;
   entryCount: number;
-  status: "completed"; 
   owner: {
     userId: number;
     username: string;

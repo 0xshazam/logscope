@@ -1,10 +1,8 @@
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
-  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,28 +20,41 @@ interface TopNavbarProps {
   onSidebarToggle: () => void;
 }
 
+// Define page names mapping for better display
+const pageNameMapping: Record<string, string> = {
+  dashboard: "Dashboard",
+  logs: "Logs",
+  upload: "Upload",
+  profile: "Profile",
+  settings: "Settings",
+  // Add more mappings as needed
+};
+
 export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
   const { setTheme } = useTheme();
   const location = useLocation();
   const { logout } = useAuth();
   const navigate = useNavigate();
 
-  const generateBreadcrumbs = () => {
+  const getCurrentPageName = () => {
     const pathSegments = location.pathname.split("/").filter(Boolean);
-    const breadcrumbs = [{ name: "Dashboard", href: "/dashboard" }];
 
-    if (pathSegments.length > 1) {
-      const currentPage = pathSegments[pathSegments.length - 1];
-      breadcrumbs.push({
-        name: currentPage.charAt(0).toUpperCase() + currentPage.slice(1),
-        href: location.pathname,
-      });
+    // If no segments or empty, default to Dashboard
+    if (pathSegments.length === 0) {
+      return "Dashboard";
     }
 
-    return breadcrumbs;
+    // Get the last segment (current page)
+    const currentSegment = pathSegments[pathSegments.length - 1];
+
+    // Return mapped name or capitalize the segment
+    return (
+      pageNameMapping[currentSegment] ||
+      currentSegment.charAt(0).toUpperCase() + currentSegment.slice(1)
+    );
   };
 
-  const breadcrumbs = generateBreadcrumbs();
+  const currentPageName = getCurrentPageName();
 
   return (
     <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
@@ -61,20 +72,11 @@ export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
         <div className="flex flex-1 items-center gap-x-4">
           <Breadcrumb>
             <BreadcrumbList>
-              {breadcrumbs.map((crumb, index) => (
-                <div key={crumb.href} className="flex items-center">
-                  {index > 0 && <BreadcrumbSeparator />}
-                  <BreadcrumbItem>
-                    {index === breadcrumbs.length - 1 ? (
-                      <BreadcrumbPage>{crumb.name}</BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink href={crumb.href}>
-                        {crumb.name}
-                      </BreadcrumbLink>
-                    )}
-                  </BreadcrumbItem>
-                </div>
-              ))}
+              <BreadcrumbItem>
+                <BreadcrumbPage className="font-semibold text-foreground">
+                  {currentPageName}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         </div>
@@ -108,14 +110,13 @@ export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon">
                 <User2 className="h-5 w-5 rotate-0 scale-100 transition-all " />
-                <span className="sr-only"></span>
+                <span className="sr-only">User menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => navigate("/profile")}>
                 Account
               </DropdownMenuItem>
-
               <DropdownMenuItem onClick={() => logout()}>
                 Sign out
               </DropdownMenuItem>
