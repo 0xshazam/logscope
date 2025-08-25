@@ -1,6 +1,5 @@
-import type React from "react";
-
-import { Badge } from "@/components/ui/badge";
+import { baseColumns } from "@/components/Columns";
+import { DataTable } from "@/components/DataTable";
 import {
   Card,
   CardContent,
@@ -17,14 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAuth } from "@/context/AuthContext";
 import { LogService } from "@/services/LogService";
 import type { DashboardStats, LogEntry } from "@/services/types";
@@ -36,6 +27,7 @@ import {
   Database,
   Upload,
 } from "lucide-react";
+import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 
 export function Dashboard() {
@@ -137,21 +129,7 @@ export function Dashboard() {
       : log.rawLog;
   };
 
-  const getLevelBadge = (level: string) => {
-    const variants = {
-      ERROR: "destructive",
-      WARN: "secondary",
-      INFO: "default",
-    } as const;
-
-    return (
-      <Badge variant={variants[level as keyof typeof variants] || "default"}>
-        {level}
-      </Badge>
-    );
-  };
-
-  // CLIENT-SIDE FILTERING - This was missing!
+  //local filtering
   const filteredLogs = recentLogs.filter((log) => {
     // Level filter
     const matchesLevel = filterLevel === "all" || log.logLevel === filterLevel;
@@ -297,10 +275,8 @@ export function Dashboard() {
           <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center hover:border-muted-foreground/50 transition-colors">
             <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Drop your log files here, or{" "}
                 <label className="text-primary hover:text-primary/80 cursor-pointer font-medium">
-                  browse
+                  Browse
                   <input
                     type="file"
                     className="hidden"
@@ -308,7 +284,6 @@ export function Dashboard() {
                     onChange={handleFileUpload}
                   />
                 </label>
-              </p>
               <p className="text-xs text-muted-foreground">
                 Supports .log, .txt, .json files up to 50MB
               </p>
@@ -371,45 +346,8 @@ export function Dashboard() {
               </SelectContent>
             </Select>
           </div>
-
           <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Timestamp</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredLogs.length > 0 ? (
-                  filteredLogs.map((log) => (
-                    <TableRow key={log.logEntryId}>
-                      <TableCell>{getLevelBadge(log.logLevel)}</TableCell>
-                      <TableCell className="font-medium">
-                        {extractLogMessage(log)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        <Badge variant="outline">{log.source}</Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(log.logTime).toLocaleString()}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center py-4 text-muted-foreground"
-                    >
-                      No logs match your current filters
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable columns={baseColumns} data={filteredLogs} />
           </div>
         </CardContent>
       </Card>

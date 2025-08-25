@@ -3,10 +3,7 @@ import type { DashboardStats, LogEntry, LogFile, LogStats } from "./types";
 
 export const LogService = {
   // Upload a log file
-  uploadLog: async (
-    file: File,
-    onProgress?: (percent: number) => void
-  ) => {
+  uploadLog: async (file: File, onProgress?: (percent: number) => void) => {
     const formData = new FormData();
     formData.append("file", file);
 
@@ -28,8 +25,20 @@ export const LogService = {
   },
 
   // Fetch entries for a given log file
-  getEntries: async (fileId: number): Promise<LogEntry[]> => {
-    const res = await api.get<LogEntry[]>(`/api/logs/${fileId}/entries`);
+  getEntries: async (
+    fileId: number,
+    level?: string,
+    from?: string,
+    to?: string
+  ): Promise<LogEntry[]> => {
+    const params: Record<string, string> = {};
+    if (level && level !== "all") params.level = level;
+    if (from) params.from = from;
+    if (to) params.to = to;
+
+    const res = await api.get<LogEntry[]>(`/api/logs/${fileId}/entries`, {
+      params,
+    });
     return res.data;
   },
 

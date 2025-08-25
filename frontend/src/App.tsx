@@ -8,7 +8,9 @@ import Register from "./pages/Register";
 import { Uploadd } from "./pages/Upload";
 import { ThemeProvider } from "./providers/theme-provider";
 import { RequireAuth } from "./routes/RequiredAuth";
-// import { Logs } from "./pages/Logs";
+import { Logs } from "./pages/Logs";
+import Analytics from "./pages/Analytics";
+import Settingss from "./pages/Settings";
 
 function App() {
   return (
@@ -29,14 +31,14 @@ function App() {
                 </DashboardLayout>
               }
             />
-            {/* <Route
+            <Route
               path="/logs"
               element={
                 <DashboardLayout>
                   <Logs />
                 </DashboardLayout>
               }
-            /> */}
+            />
             <Route
               path="/upload"
               element={
@@ -46,10 +48,26 @@ function App() {
               }
             />
             <Route
+              path="/analytics"
+              element={
+                <DashboardLayout>
+                  <Analytics />
+                </DashboardLayout>
+              }
+            />
+            <Route
               path="/profile"
               element={
                 <DashboardLayout>
                   <Profile />
+                </DashboardLayout>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <DashboardLayout>
+                  <Settingss />
                 </DashboardLayout>
               }
             />
