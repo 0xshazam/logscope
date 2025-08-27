@@ -1,8 +1,6 @@
 package com.example.backend.service;
 
-import com.example.backend.dto.DashboardStatsDto;
-import com.example.backend.dto.LogEntryDto;
-import com.example.backend.dto.LogStatsDto;
+import com.example.backend.dto.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,5 +15,13 @@ public interface LogEntryService {
     DashboardStatsDto getDashboardStatsForUser(String email);
     List<LogEntryDto> getRecentLogs(int limit, String level);
     List<LogEntryDto> getRecentLogsForUser(String email, int limit, String level);
+    List<SourceActivityDto> getSourcesActivity();
+    List<SourceErrorDto> getTopErrorSources();
+    List<HourlyErrorDto> getErrorTrends();
+    LogStatsDto getAggregatedStats(); // Aggregated stats across all log files
+    List<SourceActivityDto> getSourcesActivityForUser(String email);
+    List<SourceErrorDto> getTopErrorSourcesForUser(String email);
+    List<HourlyErrorDto> getErrorTrendsForUser(String email);
+    LogStatsDto getAggregatedStatsForUser(String email); // Aggregated stats for user's log files
 
 }
