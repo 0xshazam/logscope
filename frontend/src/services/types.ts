@@ -44,3 +44,24 @@ export interface DashboardStats {
   uploadsToday: number;
   avgProcessingTime: string;
 }
+
+//analytics dtos
+export interface SourceActivityDto {
+  source: string;
+  hour: string | Date;
+  count: number;
+}
+
+export interface HourlyErrorDto {
+  hour: string | Date;
+  errorCount: number;
+  totalCount: number;
+  errorRate: number;
+}
+
+export interface SourceErrorDto {
+  source: string;
+  totalErrors: number;
+  totalLogs: number;
+  errorRate: number;
+}

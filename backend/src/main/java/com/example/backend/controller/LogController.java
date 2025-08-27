@@ -1,9 +1,6 @@
 package com.example.backend.controller;
 
-import com.example.backend.dto.DashboardStatsDto;
-import com.example.backend.dto.LogEntryDto;
-import com.example.backend.dto.LogFileDto;
-import com.example.backend.dto.LogStatsDto;
+import com.example.backend.dto.*;
 import com.example.backend.entity.User;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.service.LogEntryService;
@@ -118,4 +115,51 @@ public class LogController {
         }
     }
 
+    @GetMapping("/analytics/sources/activity")
+    public ResponseEntity<List<SourceActivityDto>> getSourcesActivity(Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (user.getRole().getName().equals("ROLE_ADMIN")) {
+            return ResponseEntity.ok(logEntryService.getSourcesActivity());
+        } else {
+            return ResponseEntity.ok(logEntryService.getSourcesActivityForUser(user.getEmail()));
+        }
+    }
+
+    @GetMapping("/analytics/sources/errors")
+    public ResponseEntity<List<SourceErrorDto>> getTopErrorSources(Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (user.getRole().getName().equals("ROLE_ADMIN")) {
+            return ResponseEntity.ok(logEntryService.getTopErrorSources());
+        } else {
+            return ResponseEntity.ok(logEntryService.getTopErrorSourcesForUser(user.getEmail()));
+        }
+    }
+
+    @GetMapping("/analytics/error-trends")
+    public ResponseEntity<List<HourlyErrorDto>> getErrorTrends(Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (user.getRole().getName().equals("ROLE_ADMIN")) {
+            return ResponseEntity.ok(logEntryService.getErrorTrends());
+        } else {
+            return ResponseEntity.ok(logEntryService.getErrorTrendsForUser(user.getEmail()));
+        }
+    }
+
+    @GetMapping("/analytics/aggregated-stats")
+    public ResponseEntity<LogStatsDto> getAggregatedStats(Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (user.getRole().getName().equals("ROLE_ADMIN")) {
+            return ResponseEntity.ok(logEntryService.getAggregatedStats());
+        } else {
+            return ResponseEntity.ok(logEntryService.getAggregatedStatsForUser(user.getEmail()));
+        }
+    }
 }
