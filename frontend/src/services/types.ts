@@ -31,7 +31,7 @@ export interface LogEntry {
 }
 
 export interface HourlyCount {
-  hour: string; //"2025-08-19T14:00:00" or similar
+  hour: string | Date; //"2025-08-19T14:00:00" or similar
   count: number;
 }
 
@@ -46,22 +46,8 @@ export interface DashboardStats {
 }
 
 //analytics dtos
-export interface SourceActivityDto {
+export interface SourceActivity {
   source: string;
   hour: string | Date;
   count: number;
-}
-
-export interface HourlyErrorDto {
-  hour: string | Date;
-  errorCount: number;
-  totalCount: number;
-  errorRate: number;
-}
-
-export interface SourceErrorDto {
-  source: string;
-  totalErrors: number;
-  totalLogs: number;
-  errorRate: number;
 }

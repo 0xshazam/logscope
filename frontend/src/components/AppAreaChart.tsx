@@ -3,11 +3,10 @@ import {
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
-  ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
 import api from "@/services/apiClient";
-import type { SourceActivityDto } from "@/services/types";
+import type { SourceActivity } from "@/services/types";
 import { Server, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -47,8 +46,8 @@ export function AppAreaChart() {
       setLoading(true);
       setError(null);
 
-      const response = await api.get<SourceActivityDto[]>(
-        "/api/logs/analytics/sources/activity"
+      const response = await api.get<SourceActivity[]>(
+        "/api/logs/analytics/activity"
       );
       const sourceActivity = response.data;
 
@@ -109,19 +108,10 @@ export function AppAreaChart() {
   };
 
   const formatHourDisplay = (date: Date): string => {
-    const now = new Date();
-    const diffInHours = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60 * 60)
-    );
-
-    if (diffInHours === 0) return "Now";
-    if (diffInHours === 1) return "1h";
-    if (diffInHours < 24) return `${diffInHours}h`;
-
-    return date.toLocaleDateString(undefined, {
+    return date.toLocaleString(undefined, {
       month: "short",
       day: "numeric",
-      hour: "2-digit",
+      hour: "numeric",
     });
   };
 
@@ -196,32 +186,38 @@ export function AppAreaChart() {
         </div>
       </div>
 
-      <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+      <ChartContainer config={chartConfig} className="h-[400px] w-full">
         <AreaChart
-          accessibilityLayer
           data={chartData}
-          margin={{
-            left: 12,
-            right: 12,
-            top: 12,
-            bottom: 12,
-          }}
+          margin={{ top: 20, right: 20, left: 10, bottom: 20 }}
         >
-          <CartesianGrid vertical={false} />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="var(--border)"
+          />
           <XAxis
             dataKey="displayHour"
             tickLine={false}
-            tickMargin={10}
             axisLine={false}
-            tick={{ fontSize: 12 }}
+            tickMargin={8}
+            tick={{ fontSize: 12, fill: "#6b7280" }}
+            angle={0}
+            textAnchor=""
+            interval="preserveStartEnd"
+            minTickGap={20}
           />
           <YAxis
             tickLine={false}
-            tickMargin={10}
             axisLine={false}
-            tick={{ fontSize: 12 }}
+            tickMargin={8}
+            tick={{ fontSize: 12, fill: "#6b7280" }}
+            allowDecimals={false}
           />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip
+            cursor={{ fill: "rgba(0,0,0,0.05)" }}
+            formatter={(value, name) => [`${value} logs`, name]}
+          />
           <ChartLegend content={<ChartLegendContent />} />
           <defs>
             {sources.map((source) => (
@@ -250,11 +246,11 @@ export function AppAreaChart() {
             <Area
               key={source}
               dataKey={source}
-              type="natural"
+              type="monotone"
               fill={`url(#fill${source})`}
-              fillOpacity={0.4}
               stroke={`var(--color-${source})`}
-              stackId="a"
+              strokeWidth={2}
+              fillOpacity={0.3}
             />
           ))}
         </AreaChart>

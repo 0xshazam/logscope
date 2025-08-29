@@ -5,9 +5,12 @@ import com.example.backend.dto.AuthResponse;
 import com.example.backend.dto.UserDto;
 import com.example.backend.dto.UserLoginDto;
 import com.example.backend.dto.UserRegisterDto;
+import com.example.backend.entity.User;
+import com.example.backend.repository.UserRepository;
 import com.example.backend.security.JwtUtils;
 import com.example.backend.security.UserDetailsImpl;
 import com.example.backend.service.impl.UserServiceImpl;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,7 +22,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 
 @RestController
@@ -29,6 +34,7 @@ public class AuthController {
     private final AuthenticationManager authManager;
     private final UserServiceImpl userService;       // includes register(...)
     private final JwtUtils jwtUtils;
+    private final UserRepository userRepository;
 
     @PostMapping("/register")
     public ResponseEntity<UserDto> register(@RequestBody UserRegisterDto dto) {
@@ -56,4 +62,5 @@ public class AuthController {
 
         return ResponseEntity.ok(response);
     }
+
 }

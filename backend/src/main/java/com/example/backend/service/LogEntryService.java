@@ -1,9 +1,11 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.*;
+import com.example.backend.entity.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public interface LogEntryService {
     //parsing process, looping on the non parsed data
@@ -16,12 +18,8 @@ public interface LogEntryService {
     List<LogEntryDto> getRecentLogs(int limit, String level);
     List<LogEntryDto> getRecentLogsForUser(String email, int limit, String level);
     List<SourceActivityDto> getSourcesActivity();
-    List<SourceErrorDto> getTopErrorSources();
-    List<HourlyErrorDto> getErrorTrends();
-    LogStatsDto getAggregatedStats(); // Aggregated stats across all log files
     List<SourceActivityDto> getSourcesActivityForUser(String email);
-    List<SourceErrorDto> getTopErrorSourcesForUser(String email);
-    List<HourlyErrorDto> getErrorTrendsForUser(String email);
-    LogStatsDto getAggregatedStatsForUser(String email); // Aggregated stats for user's log files
-
+    List<HourlyCountDto> getHourlyCountsAllSources();
+    List<HourlyCountDto> getHourlyCountsAllSourcesForUser(String email);
+    Map<String, Long> getLevelCounts(User user);
 }

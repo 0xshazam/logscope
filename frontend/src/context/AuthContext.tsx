@@ -16,6 +16,7 @@ interface AuthContextType {
   isLoading: boolean; // Add loading state
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  setAuthUser: (token: string) => void;
 }
 
 //creating the context empty at the start
@@ -32,11 +33,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   //decode JWT payload
   const decodeToken = (token: string): User => {
     const payload = JSON.parse(atob(token.split(".")[1]));
+    const roles = payload.roles.map((r: string) =>
+      r.startsWith("ROLE_") ? r.replace("ROLE_", "") : r
+    );
     return {
       id: payload.userId,
       email: payload.sub,
       username: payload.username,
-      roles: payload.roles,
+      roles,
     };
   };
 
@@ -85,8 +89,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(false);
   };
 
+  const setAuthUser = (token: string) => {
+    localStorage.setItem("token", token);
+    setToken(token); //triggers useEffect and decodes new claims
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, isLoading, login, logout, setAuthUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

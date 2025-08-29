@@ -139,7 +139,7 @@ export function AppPieChart() {
       <h3 className="text-lg font-semibold">Log Level Distribution</h3>
       <ChartContainer
         config={chartConfig}
-        className="mx-auto aspect-square max-h-[250px]"
+        className="mx-auto aspect-square max-h-[300px]"
       >
         <PieChart>
           <ChartTooltip
@@ -185,7 +185,7 @@ export function AppPieChart() {
           </Pie>
         </PieChart>
       </ChartContainer>
-      <div className="flex flex-col mt-4 gap-2 items-center">
+      <div className="flex flex-col mt-auto pt-4 gap-2 items-center">
         <div className="flex items-center gap-2 leading-none font-medium">
           {isHealthy ? (
             <>
