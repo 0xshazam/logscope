@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   FileText,
   LayoutDashboard,
-  Settings,
   Upload,
   User,
 } from "lucide-react";
@@ -24,7 +23,7 @@ const navigation = [
   { name: "Upload", href: "/upload", icon: Upload },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Profile", href: "/profile", icon: User },
-  { name: "Settings", href: "/settings", icon: Settings },
+  // { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 interface SidebarProps {

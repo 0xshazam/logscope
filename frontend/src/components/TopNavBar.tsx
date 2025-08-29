@@ -35,6 +35,7 @@ export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
   const location = useLocation();
   const { logout } = useAuth();
   const navigate = useNavigate();
+  // const { toggleSidebar } = useSidebar();
 
   const getCurrentPageName = () => {
     const pathSegments = location.pathname.split("/").filter(Boolean);

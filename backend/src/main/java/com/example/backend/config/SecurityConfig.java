@@ -47,7 +47,8 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").permitAll()
 //                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/logs/**").hasAnyRole("USER","ADMIN")
-                        .anyRequest().authenticated()
+                                .requestMatchers("/api/users/**").hasAnyRole("USER","ADMIN")
+                                .anyRequest().authenticated()
                 )
                 .sessionManagement(sess -> sess
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

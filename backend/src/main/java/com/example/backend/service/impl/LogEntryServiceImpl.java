@@ -378,107 +378,40 @@ public class LogEntryServiceImpl implements LogEntryService {
     }
 
     @Override
-    public List<SourceErrorDto> getTopErrorSources() {
-        List<Object[]> results = logEntryRepository.findTopErrorSources();
-        return results.stream()
-                .map(row -> new SourceErrorDto(
-                        (String) row[0],                    // source
-                        ((Number) row[1]).longValue(),      // totalErrors
-                        ((Number) row[2]).longValue(),      // totalLogs
-                        ((Number) row[3]).doubleValue()     // errorRate
-                ))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<SourceErrorDto> getTopErrorSourcesForUser(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
-
-        List<Object[]> results = logEntryRepository.findTopErrorSourcesForUser(user.getUserId());
-        return results.stream()
-                .map(row -> new SourceErrorDto(
-                        (String) row[0],
-                        ((Number) row[1]).longValue(),
-                        ((Number) row[2]).longValue(),
-                        ((Number) row[3]).doubleValue()
-                ))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<HourlyErrorDto> getErrorTrends() {
-        List<Object[]> results = logEntryRepository.findErrorTrends();
-        return results.stream()
-                .map(row -> new HourlyErrorDto(
-                        ((Timestamp) row[0]).toLocalDateTime(), // hour
-                        ((Number) row[1]).longValue(),          // errorCount
-                        ((Number) row[2]).longValue(),          // totalCount
-                        ((Number) row[3]).doubleValue()         // errorRate
-                ))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<HourlyErrorDto> getErrorTrendsForUser(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
-
-        List<Object[]> results = logEntryRepository.findErrorTrendsForUser(user.getUserId());
-        return results.stream()
-                .map(row -> new HourlyErrorDto(
-                        ((Timestamp) row[0]).toLocalDateTime(),
-                        ((Number) row[1]).longValue(),
-                        ((Number) row[2]).longValue(),
-                        ((Number) row[3]).doubleValue()
-                ))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public LogStatsDto getAggregatedStats() {
-        // Get level counts across all log entries
-        List<Object[]> levelResults = logEntryRepository.findAggregatedLevelCounts();
-        Map<String, Long> levelCounts = levelResults.stream()
-                .collect(Collectors.toMap(
-                        row -> (String) row[0],
-                        row -> ((Number) row[1]).longValue()
-                ));
-
-        // Get hourly counts across all log entries
-        List<Object[]> hourlyResults = logEntryRepository.findAggregatedHourlyCounts();
-        List<HourlyCountDto> hourlyCounts = hourlyResults.stream()
+    public List<HourlyCountDto> getHourlyCountsAllSources() {
+        return logEntryRepository.countLogsGroupedByHour()
+                .stream()
                 .map(row -> new HourlyCountDto(
                         ((Timestamp) row[0]).toLocalDateTime(),
                         ((Number) row[1]).longValue()
                 ))
-                .collect(Collectors.toList());
-
-        return new LogStatsDto(levelCounts, hourlyCounts);
+                .toList();
     }
 
     @Override
-    public LogStatsDto getAggregatedStatsForUser(String email) {
+    public List<HourlyCountDto> getHourlyCountsAllSourcesForUser(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        // Get level counts for user's log entries
-        List<Object[]> levelResults = logEntryRepository.findAggregatedLevelCountsForUser(user.getUserId());
-        Map<String, Long> levelCounts = levelResults.stream()
-                .collect(Collectors.toMap(
-                        row -> (String) row[0],
-                        row -> ((Number) row[1]).longValue()
-                ));
-
-        // Get hourly counts for user's log entries
-        List<Object[]> hourlyResults = logEntryRepository.findAggregatedHourlyCountsForUser(user.getUserId());
-        List<HourlyCountDto> hourlyCounts = hourlyResults.stream()
+        return logEntryRepository.countLogsGroupedByHourForUser(user.getUserId())
+                .stream()
                 .map(row -> new HourlyCountDto(
                         ((Timestamp) row[0]).toLocalDateTime(),
                         ((Number) row[1]).longValue()
                 ))
-                .collect(Collectors.toList());
+                .toList();
+    }
 
-        return new LogStatsDto(levelCounts, hourlyCounts);
+    @Override
+    public Map<String, Long> getLevelCounts(User user) {
+        List<Object[]> rows = user.getRole().getName().equals("ROLE_ADMIN")
+                ? logEntryRepository.countLogsByLevel()
+                : logEntryRepository.countLogsByLevelForUser(user.getUserId());
+
+        return rows.stream()
+                .collect(Collectors.toMap(
+                        row -> (String) row[0],
+                        row -> ((Number) row[1]).longValue()
+                ));
     }
 }

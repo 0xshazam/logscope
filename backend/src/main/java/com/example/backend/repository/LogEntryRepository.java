@@ -60,89 +60,56 @@ public interface LogEntryRepository extends JpaRepository<LogEntry,Long> {
     @Query("SELECT l FROM LogEntry l WHERE l.parsedData IS NOT NULL AND l.logFile.owner.userId = :userId AND l.logLevel = :level ORDER BY l.logTime DESC")
     List<LogEntry> findRecentEntriesForUserByLevel(@Param("userId") Long userId, @Param("level") String level, Pageable pageable);
 
-    // Sources Activity - Admin (all data)
-    @Query(value = "SELECT source, date_trunc('hour', log_timestamp) as hour, COUNT(*) as count " +
-            "FROM log_entries WHERE log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY source, date_trunc('hour', log_timestamp) " +
-            "ORDER BY hour DESC, source", nativeQuery = true)
+    // For admin: count logs grouped by hour (all parsed logs)
+    @Query(value = "SELECT date_trunc('hour', le.log_timestamp) AS hour, COUNT(*) " +
+            "FROM log_entries le " +
+            "WHERE le.parsed_data IS NOT NULL " +
+            "GROUP BY hour ORDER BY hour",
+            nativeQuery = true)
+    List<Object[]> countLogsGroupedByHour();
+
+    // For user: count logs grouped by hour (restricted to user’s files)
+    @Query(value = "SELECT date_trunc('hour', le.log_timestamp) AS hour, COUNT(*) " +
+            "FROM log_entries le " +
+            "JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
+            "WHERE le.parsed_data IS NOT NULL AND lf.user_id = :userId " +
+            "GROUP BY hour ORDER BY hour",
+            nativeQuery = true)
+    List<Object[]> countLogsGroupedByHourForUser(@Param("userId") Long userId);
+
+    // For admin: count logs grouped by level
+    @Query(value = "SELECT le.log_level, COUNT(*) " +
+            "FROM log_entries le " +
+            "WHERE le.parsed_data IS NOT NULL " +
+            "GROUP BY le.log_level",
+            nativeQuery = true)
+    List<Object[]> countLogsByLevel();
+
+    // For user: count logs grouped by level (restricted to user’s files)
+    @Query(value = "SELECT le.log_level, COUNT(*) " +
+            "FROM log_entries le " +
+            "JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
+            "WHERE le.parsed_data IS NOT NULL AND lf.user_id = :userId " +
+            "GROUP BY le.log_level",
+            nativeQuery = true)
+    List<Object[]> countLogsByLevelForUser(@Param("userId") Long userId);
+
+    // For admin: group by source and hour
+    @Query(value = "SELECT le.source, date_trunc('hour', le.log_timestamp) AS hour, COUNT(*) " +
+            "FROM log_entries le " +
+            "WHERE le.parsed_data IS NOT NULL " +
+            "GROUP BY le.source, hour ORDER BY hour",
+            nativeQuery = true)
     List<Object[]> findSourcesActivity();
 
-    // Sources Activity - User specific
-    @Query(value = "SELECT le.source, date_trunc('hour', le.log_timestamp) as hour, COUNT(*) as count " +
-            "FROM log_entries le JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
-            "WHERE lf.user_id = :userId AND le.log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY le.source, date_trunc('hour', le.log_timestamp) " +
-            "ORDER BY hour DESC, le.source", nativeQuery = true)
+    // For user: group by source and hour, restricted to user’s files
+    @Query(value = "SELECT le.source, date_trunc('hour', le.log_timestamp) AS hour, COUNT(*) " +
+            "FROM log_entries le " +
+            "JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
+            "WHERE le.parsed_data IS NOT NULL AND lf.user_id = :userId " +
+            "GROUP BY le.source, hour ORDER BY hour",
+            nativeQuery = true)
     List<Object[]> findSourcesActivityForUser(@Param("userId") Long userId);
 
-    // Top Error Sources - Admin
-    @Query(value = "SELECT source, " +
-            "COUNT(CASE WHEN log_level = 'ERROR' THEN 1 END) as total_errors, " +
-            "COUNT(*) as total_logs, " +
-            "ROUND((COUNT(CASE WHEN log_level = 'ERROR' THEN 1 END) * 100.0 / COUNT(*)), 2) as error_rate " +
-            "FROM log_entries WHERE log_timestamp >= NOW() - INTERVAL '7 DAYS' " +
-            "GROUP BY source HAVING COUNT(*) > 0 " +
-            "ORDER BY total_errors DESC, error_rate DESC LIMIT 10", nativeQuery = true)
-    List<Object[]> findTopErrorSources();
-
-    // Top Error Sources - User specific
-    @Query(value = "SELECT le.source, " +
-            "COUNT(CASE WHEN le.log_level = 'ERROR' THEN 1 END) as total_errors, " +
-            "COUNT(*) as total_logs, " +
-            "ROUND((COUNT(CASE WHEN le.log_level = 'ERROR' THEN 1 END) * 100.0 / COUNT(*)), 2) as error_rate " +
-            "FROM log_entries le JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
-            "WHERE lf.user_id = :userId AND le.log_timestamp >= NOW() - INTERVAL '7 DAYS' " +
-            "GROUP BY le.source HAVING COUNT(*) > 0 " +
-            "ORDER BY total_errors DESC, error_rate DESC LIMIT 10", nativeQuery = true)
-    List<Object[]> findTopErrorSourcesForUser(@Param("userId") Long userId);
-
-    // Error Trends - Admin
-    @Query(value = "SELECT date_trunc('hour', log_timestamp) as hour, " +
-            "COUNT(CASE WHEN log_level = 'ERROR' THEN 1 END) as error_count, " +
-            "COUNT(*) as total_count, " +
-            "ROUND((COUNT(CASE WHEN log_level = 'ERROR' THEN 1 END) * 100.0 / COUNT(*)), 2) as error_rate " +
-            "FROM log_entries WHERE log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY date_trunc('hour', log_timestamp) " +
-            "ORDER BY hour DESC", nativeQuery = true)
-    List<Object[]> findErrorTrends();
-
-    // Error Trends - User specific
-    @Query(value = "SELECT date_trunc('hour', le.log_timestamp) as hour, " +
-            "COUNT(CASE WHEN le.log_level = 'ERROR' THEN 1 END) as error_count, " +
-            "COUNT(*) as total_count, " +
-            "ROUND((COUNT(CASE WHEN le.log_level = 'ERROR' THEN 1 END) * 100.0 / COUNT(*)), 2) as error_rate " +
-            "FROM log_entries le JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
-            "WHERE lf.user_id = :userId AND le.log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY date_trunc('hour', le.log_timestamp) " +
-            "ORDER BY hour DESC", nativeQuery = true)
-    List<Object[]> findErrorTrendsForUser(@Param("userId") Long userId);
-
-    // Aggregated Level Counts - Admin
-    @Query(value = "SELECT log_level, COUNT(*) FROM log_entries " +
-            "WHERE log_timestamp >= NOW() - INTERVAL '7 DAYS' " +
-            "GROUP BY log_level", nativeQuery = true)
-    List<Object[]> findAggregatedLevelCounts();
-
-    // Aggregated Level Counts - User specific
-    @Query(value = "SELECT le.log_level, COUNT(*) " +
-            "FROM log_entries le JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
-            "WHERE lf.user_id = :userId AND le.log_timestamp >= NOW() - INTERVAL '7 DAYS' " +
-            "GROUP BY le.log_level", nativeQuery = true)
-    List<Object[]> findAggregatedLevelCountsForUser(@Param("userId") Long userId);
-
-    // Aggregated Hourly Counts - Admin
-    @Query(value = "SELECT date_trunc('hour', log_timestamp) as hour, COUNT(*) " +
-            "FROM log_entries WHERE log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY date_trunc('hour', log_timestamp) " +
-            "ORDER BY hour DESC", nativeQuery = true)
-    List<Object[]> findAggregatedHourlyCounts();
-
-    // Aggregated Hourly Counts - User specific
-    @Query(value = "SELECT date_trunc('hour', le.log_timestamp) as hour, COUNT(*) " +
-            "FROM log_entries le JOIN log_files lf ON le.log_file_id = lf.log_file_id " +
-            "WHERE lf.user_id = :userId AND le.log_timestamp >= NOW() - INTERVAL '24 HOURS' " +
-            "GROUP BY date_trunc('hour', le.log_timestamp) " +
-            "ORDER BY hour DESC", nativeQuery = true)
-    List<Object[]> findAggregatedHourlyCountsForUser(@Param("userId") Long userId);
 
 }

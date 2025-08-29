@@ -115,7 +115,7 @@ public class LogController {
         }
     }
 
-    @GetMapping("/analytics/sources/activity")
+    @GetMapping("/analytics/activity")
     public ResponseEntity<List<SourceActivityDto>> getSourcesActivity(Principal principal) {
         User user = userRepository.findByEmail(principal.getName())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
@@ -127,39 +127,22 @@ public class LogController {
         }
     }
 
-    @GetMapping("/analytics/sources/errors")
-    public ResponseEntity<List<SourceErrorDto>> getTopErrorSources(Principal principal) {
-        User user = userRepository.findByEmail(principal.getName())
-                .orElseThrow(() -> new IllegalStateException("User not found"));
-
-        if (user.getRole().getName().equals("ROLE_ADMIN")) {
-            return ResponseEntity.ok(logEntryService.getTopErrorSources());
-        } else {
-            return ResponseEntity.ok(logEntryService.getTopErrorSourcesForUser(user.getEmail()));
-        }
-    }
-
-    @GetMapping("/analytics/error-trends")
-    public ResponseEntity<List<HourlyErrorDto>> getErrorTrends(Principal principal) {
-        User user = userRepository.findByEmail(principal.getName())
-                .orElseThrow(() -> new IllegalStateException("User not found"));
-
-        if (user.getRole().getName().equals("ROLE_ADMIN")) {
-            return ResponseEntity.ok(logEntryService.getErrorTrends());
-        } else {
-            return ResponseEntity.ok(logEntryService.getErrorTrendsForUser(user.getEmail()));
-        }
-    }
-
     @GetMapping("/analytics/aggregated-stats")
     public ResponseEntity<LogStatsDto> getAggregatedStats(Principal principal) {
         User user = userRepository.findByEmail(principal.getName())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
+        List<HourlyCountDto> hourlyCounts;
         if (user.getRole().getName().equals("ROLE_ADMIN")) {
-            return ResponseEntity.ok(logEntryService.getAggregatedStats());
+            hourlyCounts = logEntryService.getHourlyCountsAllSources();
         } else {
-            return ResponseEntity.ok(logEntryService.getAggregatedStatsForUser(user.getEmail()));
+            hourlyCounts = logEntryService.getHourlyCountsAllSourcesForUser(user.getEmail());
         }
+
+        // level counts too if needed
+        Map<String, Long> levelCounts = logEntryService.getLevelCounts(user);
+
+        LogStatsDto dto = new LogStatsDto(levelCounts, hourlyCounts);
+        return ResponseEntity.ok(dto);
     }
 }

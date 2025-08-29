@@ -1,173 +1,208 @@
-import type React from "react"
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle,
+  Lock,
+  Save,
+  Shield,
+  User,
+} from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
 
-import { useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Separator } from "@/components/ui/separator"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { User, Lock, Save, AlertCircle, CheckCircle, Shield, Calendar, Activity } from "lucide-react"
-
-interface UserProfile {
-  id: string
-  username: string
-  email: string
-  displayName: string
-  bio?: string
-  avatar?: string
-  createdAt: string
-  lastLogin: string
-  role: string
-  isEmailVerified: boolean
-}
-
-interface ProfileStats {
-  totalUploads: number
-  totalLogs: number
-  lastUpload: string
-  accountAge: string
-}
+import { useAuth } from "@/context/AuthContext";
+import {
+  UserService,
+  type UserProfile,
+  type UserStats,
+} from "@/services/UserService";
+import api from "@/services/apiClient";
 
 export function Profile() {
-  // Mock user data - replace with actual auth context
-  const [user, setUser] = useState<UserProfile>({
-    id: "user_123",
-    username: "john_doe",
-    email: "john.doe@example.com",
-    displayName: "John Doe",
-    createdAt: "2023-06-15T10:30:00Z",
-    lastLogin: "2024-01-15T14:30:00Z",
-    role: "user",
-    isEmailVerified: true,
-  })
+  const { user, setAuthUser } = useAuth();
+  const [user1, setUser] = useState<UserProfile | null>(null);
+  const [stats, setStats] = useState<UserStats | null>(null);
 
-  const [stats] = useState<ProfileStats>({
-    totalUploads: 47,
-    totalLogs: 12847,
-    lastUpload: "2024-01-15T12:30:00Z",
-    accountAge: "7 months",
-  })
-
-  // Form states
-  const [profileForm, setProfileForm] = useState({
-    username: user.username,
-    email: user.email,
-  })
-
+  const [profileForm, setProfileForm] = useState({ username: "", email: "" });
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
-  })
+  });
 
-  const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // Load user profile + stats from backend
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const profileRes = await UserService.getProfile();
+        setUser(profileRes);
+        setProfileForm({
+          username: profileRes.username,
+          email: profileRes.email,
+        });
+
+        const statsRes = await UserService.getStats();
+        setStats(statsRes);
+      } catch {
+        setMessage({
+          type: "error",
+          text: "Failed to load profile information.",
+        });
+      }
+    };
+    fetchData();
+  }, []);
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setMessage(null)
+    e.preventDefault();
+    if (!user1) return;
+    setLoading(true);
+    setMessage(null);
 
     try {
-      // Simulate API call to update profile
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const res = await UserService.updateProfile(profileForm);
+      //update the context and locally also
+      setAuthUser(res.accessToken);
+      setUser(res);
+      localStorage.setItem("token", res.accessToken);
+      // update default Authorization header for axios
+      api.defaults.headers.common[
+        "Authorization"
+      ] = `Bearer ${res.accessToken}`;
 
-      setUser((prev) => ({
-        ...prev,
-        username: profileForm.username,
-        email: profileForm.email,
-      }))
-
-      setMessage({ type: "success", text: "Profile updated successfully!" })
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      setMessage({ type: "error", text: "Failed to update profile. Please try again." })
+      setMessage({ type: "success", text: "Profile updated successfully!" });
+    } catch {
+      setMessage({ type: "error", text: "Failed to update profile." });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setMessage(null)
+    e.preventDefault();
+    setLoading(true);
+    setMessage(null);
 
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setMessage({ type: "error", text: "New passwords do not match." })
-      setLoading(false)
-      return
+      setMessage({ type: "error", text: "New passwords do not match." });
+      setLoading(false);
+      return;
     }
 
-    if (passwordForm.newPassword.length < 8) {
-      setMessage({ type: "error", text: "Password must be at least 8 characters long." })
-      setLoading(false)
-      return
-    }
+    // if (passwordForm.newPassword.length < 8) {
+    //   setMessage({
+    //     type: "error",
+    //     text: "Password must be at least 8 characters long.",
+    //   });
+    //   setLoading(false);
+    //   return;
+    // }
 
     try {
-      // Simulate API call to change password
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-
+      await UserService.changePassword(passwordForm);
       setPasswordForm({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
-      })
-
-      setMessage({ type: "success", text: "Password changed successfully!" })
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      setMessage({ type: "error", text: "Failed to change password. Please check your current password." })
+      });
+      setMessage({ type: "success", text: "Password changed successfully!" });
+    } catch {
+      setMessage({ type: "error", text: "Failed to change password." });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
-  }
+  const formatDate = (dateString?: string | null) =>
+    dateString
+      ? new Date(dateString).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "—";
+
+  const getAccountAge = (createdAt?: string) => {
+    if (!createdAt) return "—";
+    const createdDate = new Date(createdAt);
+    const now = new Date();
+
+    const years = now.getFullYear() - createdDate.getFullYear();
+    const months = now.getMonth() - createdDate.getMonth() + years * 12;
+
+    if (months < 1) return "Less than a month";
+    if (months < 12) return `${months} month${months > 1 ? "s" : ""}`;
+    const yrs = Math.floor(months / 12);
+    const remMonths = months % 12;
+    return remMonths > 0 ? `${yrs}y ${remMonths}m` : `${yrs}y`;
+  };
+
+  if (!user1) return <p>Loading profile…</p>;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Profile Settings</h1>
-        <p className="text-muted-foreground">Manage your account information and preferences</p>
+        <p className="text-muted-foreground">
+          Manage your account information and preferences
+        </p>
       </div>
 
       {message && (
-        <Alert className={message.type === "error" ? "border-destructive" : "border-green-500"}>
-          {message.type === "error" ? <AlertCircle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
+        <Alert
+          className={
+            message.type === "error" ? "border-destructive" : "border-green-500"
+          }
+        >
+          {message.type === "error" ? (
+            <AlertCircle className="h-4 w-4" />
+          ) : (
+            <CheckCircle className="h-4 w-4" />
+          )}
           <AlertDescription>{message.text}</AlertDescription>
         </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Profile Overview */}
-        <Card className="lg:col-span-1">
+        <Card className="lg:col-span-1 h-45">
           <CardHeader className="text-center">
             <div className="space-y-2">
-              <h3 className="text-xl font-semibold">{user.displayName}</h3>
-              <p className="text-sm text-muted-foreground">@{user.username}</p>
+              <h3 className="text-xl font-semibold">
+                Username : {user?.username ?? user1.username}
+              </h3>
               <div className="flex items-center justify-center gap-2">
                 <Badge variant="secondary" className="text-xs">
                   <Shield className="h-3 w-3 mr-1" />
-                  {user.role}
+                  {user?.roles ?? user1.roleName}
                 </Badge>
-                {user.isEmailVerified && (
-                  <Badge variant="default" className="text-xs">
-                    <CheckCircle className="h-3 w-3 mr-1" />
-                    Verified
-                  </Badge>
-                )}
+                {/* always Verified */}
+                <Badge variant="default" className="text-xs">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  Verified
+                </Badge>
               </div>
             </div>
           </CardHeader>
@@ -176,12 +211,12 @@ export function Profile() {
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span>Joined {formatDate(user.createdAt)}</span>
+                <span>Joined {formatDate(user1?.createdAt)}</span>
               </div>
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-muted-foreground" />
-                <span>Last active {formatDate(user.lastLogin)}</span>
-              </div>
+                <span>Last active {formatDate(user1?.lastLogin)}</span>
+              </div> */}
             </div>
           </CardContent>
         </Card>
@@ -195,6 +230,7 @@ export function Profile() {
               <TabsTrigger value="stats">Statistics</TabsTrigger>
             </TabsList>
 
+            {/* Profile Tab */}
             <TabsContent value="profile">
               <Card>
                 <CardHeader>
@@ -202,7 +238,9 @@ export function Profile() {
                     <User className="h-5 w-5" />
                     Profile Information
                   </CardTitle>
-                  <CardDescription>Update your account information</CardDescription>
+                  <CardDescription>
+                    Update your account information
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleProfileSubmit} className="space-y-4">
@@ -211,7 +249,12 @@ export function Profile() {
                       <Input
                         id="username"
                         value={profileForm.username}
-                        onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value })}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            username: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
@@ -221,7 +264,12 @@ export function Profile() {
                         id="email"
                         type="email"
                         value={profileForm.email}
-                        onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            email: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
@@ -234,6 +282,7 @@ export function Profile() {
               </Card>
             </TabsContent>
 
+            {/* Security Tab */}
             <TabsContent value="security">
               <Card>
                 <CardHeader>
@@ -241,7 +290,9 @@ export function Profile() {
                     <Lock className="h-5 w-5" />
                     Security Settings
                   </CardTitle>
-                  <CardDescription>Change your password and manage security preferences</CardDescription>
+                  <CardDescription>
+                    Change your password and manage security preferences
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handlePasswordSubmit} className="space-y-4">
@@ -251,7 +302,12 @@ export function Profile() {
                         id="currentPassword"
                         type="password"
                         value={passwordForm.currentPassword}
-                        onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                        onChange={(e) =>
+                          setPasswordForm({
+                            ...passwordForm,
+                            currentPassword: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
@@ -261,17 +317,29 @@ export function Profile() {
                         id="newPassword"
                         type="password"
                         value={passwordForm.newPassword}
-                        onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                        onChange={(e) =>
+                          setPasswordForm({
+                            ...passwordForm,
+                            newPassword: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                      <Label htmlFor="confirmPassword">
+                        Confirm New Password
+                      </Label>
                       <Input
                         id="confirmPassword"
                         type="password"
                         value={passwordForm.confirmPassword}
-                        onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                        onChange={(e) =>
+                          setPasswordForm({
+                            ...passwordForm,
+                            confirmPassword: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
@@ -284,54 +352,83 @@ export function Profile() {
               </Card>
             </TabsContent>
 
+            {/* Stats Tab */}
             <TabsContent value="stats">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Upload Statistics</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Total Uploads</span>
-                      <span className="font-semibold">{stats.totalUploads}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Total Log Entries</span>
-                      <span className="font-semibold">{stats.totalLogs.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Last Upload</span>
-                      <span className="font-semibold">{formatDate(stats.lastUpload)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
+              {stats ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">
+                        Upload Statistics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Total Uploads
+                        </span>
+                        <span className="font-semibold">
+                          {stats.totalUploads}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Total Log Entries
+                        </span>
+                        <span className="font-semibold">
+                          {stats.totalLogs.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Last Upload
+                        </span>
+                        <span className="font-semibold">
+                          {formatDate(stats.lastUpload)}
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Account Information</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Account Age</span>
-                      <span className="font-semibold">{stats.accountAge}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Email Status</span>
-                      <Badge variant={user.isEmailVerified ? "default" : "secondary"}>
-                        {user.isEmailVerified ? "Verified" : "Unverified"}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Account Type</span>
-                      <Badge variant="outline">{user.role}</Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">
+                        Account Information
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Account Age
+                        </span>
+                        <span className="font-semibold">
+                          {getAccountAge(stats.createdAt)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Email Status
+                        </span>
+                        <Badge variant="default">Verified</Badge>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Account Type
+                        </span>
+                        <Badge variant="outline">
+                          {user?.roles ?? user1.roleName}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : (
+                <p>Loading stats…</p>
+              )}
             </TabsContent>
           </Tabs>
         </div>
       </div>
     </div>
-  )
+  );
 }

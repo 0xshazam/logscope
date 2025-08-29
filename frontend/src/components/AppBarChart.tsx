@@ -1,23 +1,22 @@
 import {
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import api from "@/services/apiClient";
+import { LogService } from "@/services/LogService";
 import type { LogStats } from "@/services/types";
 import { Activity, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 interface ChartData {
-  hour: string;   // ISO timestamp (rounded to hour)
-  count: number;  // number of logs
-  label: string;  // formatted for axis
+  hour: string;
+  logs: number;
+  displayHour: string;
 }
 
 const chartConfig = {
-  count: {
+  logs: {
     label: "Log Entries",
     icon: Activity,
     color: "var(--chart-1)",
@@ -28,8 +27,13 @@ export function AppBarChart() {
   const [chartData, setChartData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [trend, setTrend] = useState<"up" | "down" | "stable">("stable");
-  const [changePct, setChangePct] = useState(0);
+  const [trend, setTrend] = useState<{
+    direction: "up" | "down" | "stable";
+    percentage: number;
+  }>({
+    direction: "stable",
+    percentage: 0,
+  });
 
   useEffect(() => {
     fetchData();
@@ -40,60 +44,63 @@ export function AppBarChart() {
       setLoading(true);
       setError(null);
 
-      const response = await api.get<LogStats>(
-        "/api/logs/analytics/aggregated-stats"
-      );
-      const stats = response.data;
+      const stats: LogStats = await LogService.getAggregatedStats();
 
-      // ✅ Build timeline for last 24h (hour precision)
-      const now = new Date();
-      const hours: Date[] = [];
-      for (let i = 23; i >= 0; i--) {
-        const d = new Date(now);
-        d.setMinutes(0, 0, 0);
-        d.setHours(now.getHours() - i);
-        hours.push(d);
-      }
+      // Transform and sort data
+      const transformedData: ChartData[] = stats.hourlyCounts
+        .map((item) => {
+          const hourDate = new Date(item.hour);
+          return {
+            hour: item.hour.toString(),
+            logs: item.count,
+            displayHour: formatHourDisplay(hourDate),
+          };
+        })
+        .sort((a, b) => new Date(a.hour).getTime() - new Date(b.hour).getTime())
+        .slice(-24); // Last 24 hours
 
-      // ✅ Fill with logs (match exact hour)
-      const transformed: ChartData[] = hours.map((d) => {
-        const match = stats.hourlyCounts.find(
-          (item: { hour: string | number | Date; }) =>
-            new Date(item.hour).setMinutes(0, 0, 0) === d.getTime()
-        );
+      setChartData(transformedData);
 
-        return {
-          hour: d.toISOString(),
-          count: match ? match.count : 0,
-          label: d.toLocaleTimeString(undefined, { hour: "2-digit" }),
-        };
-      });
+      // Calculate trend
+      if (transformedData.length >= 2) {
+        const recent = transformedData
+          .slice(-6)
+          .reduce((sum, item) => sum + item.logs, 0);
+        const previous = transformedData
+          .slice(-12, -6)
+          .reduce((sum, item) => sum + item.logs, 0);
 
-      setChartData(transformed);
-
-      // ✅ Trend calculation (last 6h vs prev 6h)
-      if (transformed.length >= 12) {
-        const recent = transformed.slice(-6).reduce((s, x) => s + x.count, 0);
-        const prev = transformed.slice(-12, -6).reduce((s, x) => s + x.count, 0);
-
-        if (prev > 0) {
-          const pct = ((recent - prev) / prev) * 100;
-          setChangePct(Math.abs(pct));
-          setTrend(pct > 5 ? "up" : pct < -5 ? "down" : "stable");
+        if (previous > 0) {
+          const change = ((recent - previous) / previous) * 100;
+          setTrend({
+            direction: change > 5 ? "up" : change < -5 ? "down" : "stable",
+            percentage: Math.abs(change),
+          });
         }
       }
     } catch (err) {
-      console.error("Error fetching bar chart data:", err);
-      setError("Failed to load log volume");
+      console.error("Error fetching aggregated stats:", err);
+      setError("Failed to load chart data");
     } finally {
       setLoading(false);
     }
   };
 
+  const formatHourDisplay = (date: Date): string => {
+    return date.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+    });
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
+          <div className="text-sm text-muted-foreground">Last 24 hours</div>
+        </div>
         <div className="h-[250px] flex items-center justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
@@ -101,86 +108,133 @@ export function AppBarChart() {
     );
   }
 
-  if (error || chartData.length === 0) {
+  if (error) {
     return (
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
-        <div className="h-[250px] flex items-center justify-center text-muted-foreground text-sm">
-          {error || "No log activity in last 24h"}
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
+          <div className="text-sm text-muted-foreground">Last 24 hours</div>
+        </div>
+        <div className="h-[250px] flex items-center justify-center">
+          <p className="text-muted-foreground text-sm">{error}</p>
         </div>
       </div>
     );
   }
 
-  const totalLogs = chartData.reduce((s, x) => s + x.count, 0);
-  const avgLogs = Math.round(totalLogs / chartData.length);
+  if (chartData.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
+          <div className="text-sm text-muted-foreground">Last 24 hours</div>
+        </div>
+        <div className="h-[250px] flex items-center justify-center">
+          <div className="text-center">
+            <Activity className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+            <p className="text-muted-foreground text-sm">
+              No activity data available
+            </p>
+            <p className="text-muted-foreground text-xs mt-1">
+              Start logging to see trends
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const totalLogs = chartData.reduce((sum, item) => sum + item.logs, 0);
+  const avgLogsPerHour = Math.round(totalLogs / Math.max(chartData.length, 1));
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Log Volume Over Time</h3>
         <div className="text-sm text-muted-foreground">
-          Avg: {avgLogs}/hour
+          Avg: {avgLogsPerHour}/hour
         </div>
       </div>
 
-      <ChartContainer config={chartConfig} className="min-h-[220px] w-full">
+      <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
         <BarChart
           data={chartData}
-          margin={{ left: 12, right: 12, top: 12, bottom: 12 }}
+          margin={{ top: 20, right: 20, left: 0, bottom: 20 }}
         >
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="var(--border)"
+          />
+
           <XAxis
-            dataKey="label"
-            interval={2} // ✅ show every 2nd tick
+            dataKey="displayHour"
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 12 }}
+            tick={{ fontSize: 12, fill: "#6b7280" }}
+            interval="preserveStartEnd"
+            minTickGap={40}
+            angle={0} // keep straight, no tilt
           />
+
           <YAxis
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 12 }}
+            tick={{ fontSize: 12, fill: "#6b7280" }}
             allowDecimals={false}
           />
+
           <ChartTooltip
-            content={
-              <ChartTooltipContent
-                formatter={(val, _, obj) => [
-                  `${val} logs`,
-                  new Date(obj.payload.hour).toLocaleString(),
-                ]}
-              />
-            }
+            cursor={{ fill: "rgba(0,0,0,0.05)" }}
+            labelFormatter={(_, payload) => {
+              if (payload && payload.length > 0) {
+                const raw = payload[0].payload.hour;
+                return new Date(raw).toLocaleString(undefined, {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                });
+              }
+              return "";
+            }}
+            formatter={(value) => [`${value} logs`]}
           />
+
           <Bar
-            dataKey="count"
-            fill="var(--color-count)"
-            radius={[4, 4, 0, 0]}
-            name="Logs"
+            dataKey="logs"
+            fill="var(--color-logs)"
+            radius={[8, 8, 0, 0]}
+            barSize={45}
           />
         </BarChart>
       </ChartContainer>
 
-      <div className="flex flex-col mt-3 gap-1 items-center">
-        {trend === "up" && (
-          <span className="flex items-center gap-2 font-medium text-green-600">
-            Activity trending up by {changePct.toFixed(1)}% <TrendingUp className="h-4 w-4" />
-          </span>
-        )}
-        {trend === "down" && (
-          <span className="flex items-center gap-2 font-medium text-red-600">
-            Activity trending down by {changePct.toFixed(1)}% <TrendingDown className="h-4 w-4" />
-          </span>
-        )}
-        {trend === "stable" && (
-          <span className="flex items-center gap-2 font-medium text-blue-500">
-            Activity stable <Activity className="h-4 w-4" />
-          </span>
-        )}
-        <span className="text-muted-foreground text-sm">
-          Total: {totalLogs} logs • Last 24h
-        </span>
+      <div className="flex flex-col mt-4 gap-2 items-center">
+        <div className="flex items-center gap-2 leading-none font-medium">
+          {trend.direction === "up" && (
+            <>
+              Activity trending up by {trend.percentage.toFixed(1)}%
+              <TrendingUp className="h-4 w-4 text-green-500" />
+            </>
+          )}
+          {trend.direction === "down" && (
+            <>
+              Activity trending down by {trend.percentage.toFixed(1)}%
+              <TrendingDown className="h-4 w-4 text-red-500" />
+            </>
+          )}
+          {trend.direction === "stable" && (
+            <>
+              Activity levels stable
+              <Activity className="h-4 w-4 text-blue-500" />
+            </>
+          )}
+        </div>
+        <div className="text-muted-foreground leading-none text-sm">
+          Total: {totalLogs.toLocaleString()} logs • Last 24 hours
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,11 @@
 import api from "./apiClient";
-import type { DashboardStats, LogEntry, LogFile, LogStats } from "./types";
+import type {
+  DashboardStats,
+  LogEntry,
+  LogFile,
+  LogStats,
+  SourceActivity,
+} from "./types";
 
 export const LogService = {
   // Upload a log file
@@ -62,6 +68,16 @@ export const LogService = {
     const res = await api.get<LogEntry[]>(
       `/api/logs/dashboard/recent?${params}`
     );
+    return res.data;
+  },
+
+  getAggregatedStats: async (): Promise<LogStats> => {
+    const res = await api.get<LogStats>("/api/logs/analytics/aggregated-stats");
+    return res.data;
+  },
+
+  getSourceActivity: async (): Promise<SourceActivity[]> => {
+    const res = await api.get<SourceActivity[]>("/api/logs/analytics/activity");
     return res.data;
   },
 };
