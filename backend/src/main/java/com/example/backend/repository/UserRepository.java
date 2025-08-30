@@ -28,4 +28,6 @@ public interface UserRepository extends JpaRepository<User,Long> {
     @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u WHERE u.username = :username AND u.userId != :userId")
     Boolean existsByUsernameAndUserIdNot(@Param("username") String username, @Param("userId") Long userId);
 
+    @Query("SELECT COUNT(u) FROM User u WHERE u.role.name = :roleName")
+    Long countByRole_Name(@Param("roleName") String roleName);
 }

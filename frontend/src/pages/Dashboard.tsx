@@ -178,7 +178,6 @@ export function Dashboard() {
             <p className="text-muted-foreground">
               Here's what's happening with your logs today.
             </p>
-            {error && <p className="text-sm text-destructive mt-1">{error}</p>}
           </div>
         </div>
         <div className="text-right">
@@ -188,6 +187,12 @@ export function Dashboard() {
           </p>
         </div>
       </div>
+
+      {error && (
+        <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md">
+          {error}
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
@@ -275,15 +280,15 @@ export function Dashboard() {
           <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center hover:border-muted-foreground/50 transition-colors">
             <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="space-y-2">
-                <label className="text-primary hover:text-primary/80 cursor-pointer font-medium">
-                  Browse
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept=".log,.txt,.json"
-                    onChange={handleFileUpload}
-                  />
-                </label>
+              <label className="text-primary hover:text-primary/80 cursor-pointer font-medium">
+                Browse
+                <input
+                  type="file"
+                  className="hidden"
+                  accept=".log,.txt,.json"
+                  onChange={handleFileUpload}
+                />
+              </label>
               <p className="text-xs text-muted-foreground">
                 Supports .log, .txt, .json files up to 50MB
               </p>

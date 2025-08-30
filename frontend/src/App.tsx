@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { UserManagement } from "./admin/UserManagement";
 import { DashboardLayout } from "./components/DashLayout";
 import Analytics from "./pages/Analytics";
 import { Dashboard } from "./pages/Dashboard";
@@ -7,9 +8,9 @@ import { Logs } from "./pages/Logs";
 import NotFound from "./pages/NotFound";
 import { Profile } from "./pages/Profile";
 import Register from "./pages/Register";
-// import Settingss from "./pages/Settings";
 import { Uploadd } from "./pages/Upload";
 import { ThemeProvider } from "./providers/theme-provider";
+import { AdminRoute } from "./routes/AdminRoute";
 import { RequireAuth } from "./routes/RequiredAuth";
 
 function App() {
@@ -71,6 +72,16 @@ function App() {
                 </DashboardLayout>
               }
             /> */}
+            <Route element={<AdminRoute />}>
+              <Route
+                path="/users"
+                element={
+                  <DashboardLayout>
+                    <UserManagement />
+                  </DashboardLayout>
+                }
+              />
+            </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

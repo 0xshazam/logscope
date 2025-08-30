@@ -11,4 +11,5 @@ public interface LogFileService {
     LogFileDto saveLogFile(MultipartFile file, User owner) throws IOException;
     List<LogFileDto> getAllLogFiles();
     List<LogFileDto> getAllLogFilesForUser(String email);
+    void deleteFile(Long fileId);
 }

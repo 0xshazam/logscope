@@ -71,9 +71,8 @@ public class LogFileServiceImpl implements LogFileService {
     }
 
     @Override
-    @Transactional
     public List<LogFileDto> getAllLogFiles() {
-        return logFileRepository.findAll().stream()
+        return logFileRepository.findAllForAdmin().stream()
                 .map(logFile -> {
                     Long entryCount = logFileRepository.getEntryCountByFileId(logFile.getLogFileId());
                     return LogFileMapper.toLogFileDto(logFile,entryCount);
@@ -91,5 +90,12 @@ public class LogFileServiceImpl implements LogFileService {
                     return LogFileMapper.toLogFileDto(logFile, entryCount);
                 })
                 .toList();
+    }
+
+    @Override
+    public void deleteFile(Long fileId) {
+        LogFile logFile = logFileRepository.findById(fileId)
+                .orElseThrow(() -> new IllegalStateException("File doesn't exist."));
+        logFileRepository.deleteById(fileId);
     }
 }
