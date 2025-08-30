@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/providers/theme-provider";
 import { Menu, Monitor, Moon, Sun, User2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useSidebar } from "./ui/sidebar";
 
 interface TopNavbarProps {
   onSidebarToggle: () => void;
@@ -35,7 +36,7 @@ export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
   const location = useLocation();
   const { logout } = useAuth();
   const navigate = useNavigate();
-  // const { toggleSidebar } = useSidebar();
+  const { toggleSidebar } = useSidebar();
 
   const getCurrentPageName = () => {
     const pathSegments = location.pathname.split("/").filter(Boolean);
@@ -65,7 +66,9 @@ export function TopNavbar({ onSidebarToggle }: TopNavbarProps) {
         onClick={onSidebarToggle}
         className="lg:hidden"
       >
-        <Menu className="h-5 w-5" />
+        {/* <SidebarTrigger /> */}
+        <Menu className="h-5 w-5" onClick={toggleSidebar} />
+
         <span className="sr-only">Toggle sidebar</span>
       </Button>
 

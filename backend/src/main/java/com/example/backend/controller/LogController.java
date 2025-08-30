@@ -63,6 +63,28 @@ public class LogController {
         }
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteLogFile(@PathVariable("id") Long logFileId, Principal principal){
+        try {
+            User user = userRepository.findByEmail(principal.getName())
+                    .orElseThrow(() -> new IllegalStateException("User not found"));
+            // Only admins can delete files
+            if (!user.getRole().getName().equals("ROLE_ADMIN")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("Only administrators can delete log files");
+            }
+            logFileService.deleteFile(logFileId);
+            return ResponseEntity.ok()
+                    .body(Map.of(
+                            "message", "Log file deleted successfully",
+                            "deletedFile", logFileId
+                    ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error deleting log file: " + e.getMessage());
+        }
+    }
+
     //fetching entries
     @GetMapping("/{id}/entries")
     public ResponseEntity<List<LogEntryDto>> listEntries(

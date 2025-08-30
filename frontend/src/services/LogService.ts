@@ -30,6 +30,11 @@ export const LogService = {
     return res.data;
   },
 
+  deleteFile: async (fileId: number): Promise<void> => {
+    const res = await api.delete(`api/logs/${fileId}`);
+    return res.data;
+  },
+
   // Fetch entries for a given log file
   getEntries: async (
     fileId: number,

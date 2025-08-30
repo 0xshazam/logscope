@@ -18,7 +18,6 @@ import {
   CheckCircle,
   Lock,
   Save,
-  Shield,
   User,
 } from "lucide-react";
 import type React from "react";
@@ -159,6 +158,10 @@ export function Profile() {
     return remMonths > 0 ? `${yrs}y ${remMonths}m` : `${yrs}y`;
   };
 
+  const getRoleBadgeVariant = (roleName: string) => {
+    return roleName === "ADMIN" ? "primary" : "sheet";
+  };
+
   if (!user1) return <p>Loading profile…</p>;
 
   return (
@@ -194,13 +197,14 @@ export function Profile() {
                 Username : {user?.username ?? user1.username}
               </h3>
               <div className="flex items-center justify-center gap-2">
-                <Badge variant="secondary" className="text-xs">
-                  <Shield className="h-3 w-3 mr-1" />
-                  {user?.roles ?? user1.roleName}
+                <Badge
+                  variant={getRoleBadgeVariant(user?.roles[0] ?? "")}
+                  className="text-xs"
+                >
+                  {user?.roles[0]}
                 </Badge>
                 {/* always Verified */}
                 <Badge variant="default" className="text-xs">
-                  <CheckCircle className="h-3 w-3 mr-1" />
                   Verified
                 </Badge>
               </div>
@@ -415,8 +419,11 @@ export function Profile() {
                         <span className="text-sm text-muted-foreground">
                           Account Type
                         </span>
-                        <Badge variant="outline">
-                          {user?.roles ?? user1.roleName}
+                        <Badge
+                          variant={getRoleBadgeVariant(user?.roles[0] ?? "")}
+                          className="text-xs"
+                        >
+                          {user?.roles[0]}
                         </Badge>
                       </div>
                     </CardContent>
