@@ -8,8 +8,8 @@ COPY package*.json ./
 # Install dependencies (this layer will be cached if package.json doesn't change)
 RUN npm ci --only=production=false
 
-# Fix vite binary permission
-RUN chmod +x node_modules/.bin/vite
+# Fix permissions for all node binaries
+RUN chmod +x node_modules/.bin/*
 
 # Copy source code (this layer changes more often)
 COPY . .
