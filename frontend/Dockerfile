@@ -2,20 +2,14 @@
 FROM node:20 AS build
 WORKDIR /app
 
-# Copy only package files first (better cache)
 COPY package*.json ./
-
-# Install deps deterministically
 RUN npm ci
 
-# Make vite executable (fixes Linux permission issue)
+# Fix vite binary permission
 RUN chmod +x node_modules/.bin/vite
 
-# Copy the rest of the app
 COPY . .
-
-# Build with npx instead of raw npm script (avoids vite permission issues)
-RUN npx vite build
+RUN npm run build   # calls vite via npm script (works now)
 
 # Stage 2: serve with nginx
 FROM nginx:alpine
