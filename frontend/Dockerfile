@@ -1,30 +1,24 @@
-# Multi-stage build for React frontend
+# Stage 1: build React/Vite app
 FROM node:20-alpine AS build
-
 WORKDIR /app
 
-# Copy package files
+# Copy package files first for better caching
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production
+# Install dependencies (this layer will be cached if package.json doesn't change)
+RUN npm ci --only=production=false
 
-# Copy source code
+# Fix vite binary permission
+RUN chmod +x node_modules/.bin/vite
+
+# Copy source code (this layer changes more often)
 COPY . .
 
-# Build the application
+# Build the app
 RUN npm run build
 
-# Production stage with nginx
+# Stage 2: serve with nginx
 FROM nginx:alpine
-
-# Copy built assets from build stage
 COPY --from=build /app/dist /usr/share/nginx/html
-
-# Copy nginx configuration if you have one
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Expose port 80
 EXPOSE 80
-
 CMD ["nginx", "-g", "daemon off;"]
