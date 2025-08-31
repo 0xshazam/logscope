@@ -1,17 +1,14 @@
 # Stage 1: build React/Vite app
-FROM node:20-alpine AS build
+FROM node:20 AS build
 WORKDIR /app
 
 # Copy package files first for better caching
 COPY package*.json ./
 
-# Install dependencies (this layer will be cached if package.json doesn't change)
-RUN npm ci --only=production=false
+# Install dependencies
+RUN npm ci
 
-# Fix permissions for all node binaries
-RUN chmod +x node_modules/.bin/*
-
-# Copy source code (this layer changes more often)
+# Copy source code
 COPY . .
 
 # Build the app
