@@ -1,0 +1,19 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /logs/*.log
+    # If you output JSON logs from Logback:
+    processors:
+      - decode_json_fields:
+          fields: ["message"]
+          target: ""
+          overwrite_keys: true
+    # If you output plain text logs, uncomment for multiline stack traces:
+    # multiline.pattern: '^\s+at\s|^\t+at\s'
+    # multiline.match: after
+
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+
+logging.level: info
