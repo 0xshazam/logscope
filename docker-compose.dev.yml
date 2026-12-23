@@ -1,0 +1,16 @@
+# Only the database, for local development
+services:
+  postgres:
+    image: postgres:15
+    container_name: logscope-db
+    environment:
+      POSTGRES_DB: logscope
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

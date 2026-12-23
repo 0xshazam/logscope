@@ -19,12 +19,12 @@ public interface LogEntryRepository extends JpaRepository<LogEntry,Long> {
             Long logFileId, String logLevel, LocalDateTime from, LocalDateTime to);
 
     //stats queries for specific log file
-    @Query(value = "SELECT log_level, COUNT(*) FROM log_entries WHERE log_file_id = :id GROUP BY log_level",
+    @Query(value = "SELECT log_level, COUNT(*) FROM log_entries WHERE log_file_id = :id AND parsed_data IS NOT NULL GROUP BY log_level",
             nativeQuery = true)
     List<Object[]> countByLevel(@Param("id") Long logFileId);
 
     @Query(value = "SELECT date_trunc('hour', log_timestamp) AS hour, COUNT(*) " +
-            "FROM log_entries WHERE log_file_id = :id GROUP BY hour ORDER BY hour",
+            "FROM log_entries WHERE log_file_id = :id AND parsed_data IS NOT NULL GROUP BY hour ORDER BY hour",
             nativeQuery = true)
     List<Object[]> countByHour(@Param("id") Long logFileId);
 

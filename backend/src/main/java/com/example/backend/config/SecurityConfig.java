@@ -44,11 +44,11 @@ public class SecurityConfig {
                     return corsConfig;
                 }))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/auth/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/logs/**").hasAnyRole("USER","ADMIN")
-                                .requestMatchers("/api/users/**").hasAnyRole("USER","ADMIN")
-                                .anyRequest().authenticated()
+                        .requestMatchers("/api/users/**").hasAnyRole("USER","ADMIN")
+                        .anyRequest().authenticated()
                 )
                 .sessionManagement(sess -> sess
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

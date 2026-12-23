@@ -2,6 +2,7 @@ package com.example.backend.controller;
 
 import com.example.backend.dto.*;
 import com.example.backend.entity.User;
+import com.example.backend.repository.LogFileRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.service.LogEntryService;
 import com.example.backend.service.LogFileService;
@@ -25,6 +26,16 @@ public class LogController {
     private final LogFileService logFileService;
     private final LogEntryService logEntryService;
     private final UserRepository userRepository;
+    private final LogFileRepository logFileRepository;
+
+    // a user reads only their own files, an admin reads all of them
+    private boolean canRead(Long logFileId, Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+        return user.getRole().getName().equals("ROLE_ADMIN")
+                || logFileRepository.findByOwner(user).stream()
+                .anyMatch(file -> file.getLogFileId().equals(logFileId));
+    }
 
     @PostMapping("/upload")
     public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
@@ -95,8 +106,12 @@ public class LogController {
             LocalDateTime from,
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime to
+            LocalDateTime to,
+            Principal principal
     ) {
+        if (!canRead(logFileId, principal)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         List<LogEntryDto> entries = logEntryService.findEntries(logFileId, level, from, to);
         return ResponseEntity.ok(entries);
     }
@@ -104,7 +119,10 @@ public class LogController {
     //level distribution count each level of entries
     //hourly count the number of entries
     @GetMapping("/{id}/stats")
-    public ResponseEntity<LogStatsDto> stats(@PathVariable("id") Long logFileId){
+    public ResponseEntity<LogStatsDto> stats(@PathVariable("id") Long logFileId, Principal principal){
+        if (!canRead(logFileId, principal)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         LogStatsDto stats = logEntryService.getStats(logFileId);
         return ResponseEntity.ok(stats);
     }
