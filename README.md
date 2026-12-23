@@ -15,7 +15,7 @@ flowchart LR
     U[Browser] --> F[React + NGINX]
     U --> B[Spring Boot API]
     B --> P[(PostgreSQL)]
-    B -. app.log .-> FB[Filebeat]
+    B -.->|app.log| FB[Filebeat]
     FB --> E[(Elasticsearch)]
     E --> K[Kibana]
 ```
